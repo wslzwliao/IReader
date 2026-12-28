@@ -65,7 +65,8 @@ class ChapterArtQueueWorker(
         provider: ImageProvider,
         apiKey: String,
         defaultModelId: String? = null,
-        defaultStyle: String = "digital art"
+        defaultStyle: String = "digital art",
+        maxTasks: Int = Int.MAX_VALUE
     ): RunSummary = runMutex.withLock {
         val recovered = ChapterArtTaskQueueManager.recoverInterrupted(settings.loadTaskQueue(), clock())
         settings.saveTaskQueue(recovered)
@@ -75,11 +76,14 @@ class ChapterArtQueueWorker(
 
         var succeeded = 0
         var failed = 0
+        var processed = 0
+        val taskLimit = maxTasks.coerceAtLeast(1)
         val excludedTaskIds = mutableSetOf<String>()
-        while (true) {
+        while (processed < taskLimit) {
             val current = settings.loadTaskQueue()
             val (claimedQueue, task) = ChapterArtTaskQueueManager.claimNext(current, clock(), excludedTaskIds)
             if (task == null) break
+            processed++
             settings.saveTaskQueue(claimedQueue)
 
             try {
