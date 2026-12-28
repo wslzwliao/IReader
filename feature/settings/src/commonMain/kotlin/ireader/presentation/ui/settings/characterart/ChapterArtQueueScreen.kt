@@ -44,8 +44,11 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
     val preferences: ReaderPreferences = koinInject()
     val scope = rememberCoroutineScope()
     var queue by remember { mutableStateOf(worker.currentQueue()) }
-    var provider by remember { mutableStateOf(ImageProvider.QWEN_FAST) }
+    var provider by remember {
+        mutableStateOf(ImageProvider.entries.firstOrNull { it.name == preferences.characterArtImageProvider().get() } ?: ImageProvider.QWEN_FAST)
+    }
     var providerMenu by remember { mutableStateOf(false) }
+    var selectedModel by remember { mutableStateOf(preferences.characterArtImageModel().get()) }
     var apiKey by remember(provider) {
         mutableStateOf(
             when (provider) {
@@ -91,6 +94,8 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                             text = { Text(option.displayName) },
                             onClick = {
                                 provider = option
+                                preferences.characterArtImageProvider().set(option.name)
+                                selectedModel = preferences.characterArtImageModel().get()
                                 providerMenu = false
                             }
                         )
@@ -115,6 +120,17 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                 )
             }
 
+            OutlinedTextField(
+                value = selectedModel,
+                onValueChange = {
+                    selectedModel = it
+                    preferences.characterArtImageModel().set(it)
+                },
+                label = { Text("图片模型 ID") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+
             Button(
                 onClick = {
                     if (provider.requiresApiKey && apiKey.isBlank()) {
@@ -128,7 +144,11 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                                     message = "已提交给 Android 后台任务。离开页面或应用后，系统仍可继续执行。"
                                 } else {
                                     // Desktop/iOS keep the existing in-process execution path.
-                                    val result = worker.runPending(provider, apiKey)
+                                    val result = worker.runPending(
+                                        provider = provider,
+                                        apiKey = apiKey,
+                                        defaultModelId = selectedModel.ifBlank { null }
+                                    )
                                     message = "本次完成 ${result.succeeded} 项，失败 ${result.failed} 项，剩余 ${result.remaining} 项。"
                                 }
                             } finally {
