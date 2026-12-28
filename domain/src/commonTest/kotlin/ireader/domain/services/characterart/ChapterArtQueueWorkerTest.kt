@@ -21,6 +21,7 @@ class ChapterArtQueueWorkerTest {
 
     private class FakeImageGenerator : CharacterArtImageGenerator {
         var calls = 0
+        var failureMessage: String? = null
         override fun getProviders(): List<ImageProvider> = ImageProvider.entries
         override suspend fun getModelsForProvider(provider: ImageProvider, apiKey: String): Result<List<ImageModel>> =
             Result.success(emptyList())
@@ -35,6 +36,7 @@ class ChapterArtQueueWorkerTest {
             modelId: String?
         ): Result<GeneratedImage> {
             calls++
+            failureMessage?.let { return Result.failure(IllegalStateException(it)) }
             return Result.success(GeneratedImage(byteArrayOf(1, 2, 3), "image/png", prompt))
         }
 
@@ -96,4 +98,40 @@ class ChapterArtQueueWorkerTest {
         assertEquals(1, result.remaining)
         assertTrue(store.value.tasks.single().status == ChapterArtTaskStatus.PENDING)
     }
+    @Test
+    fun failedTaskIsNotRetriedRepeatedlyInOneRun() = runTest {
+        val task = ChapterArtTask(
+            id = "task-fail", bookId = "book-1", chapterId = "chapter-1",
+            chapterIndex = 1, paragraphIndex = 1, selection = "text", prompt = "prompt", createdAt = 1L
+        )
+        val store = MemoryQueueStore(ChapterArtTaskQueue(tasks = listOf(task)))
+        val generator = FakeImageGenerator().apply { failureMessage = "temporary provider error" }
+        val worker = ChapterArtQueueWorker(store, generator, FakeImageStore()) { 10L }
+
+        val result = worker.runPending(ImageProvider.QWEN_FAST, "")
+
+        assertEquals(1, generator.calls)
+        assertEquals(1, result.failed)
+        assertEquals(1, result.remaining)
+        assertEquals(ChapterArtTaskStatus.PENDING, store.value.tasks.single().status)
+        assertEquals(1, store.value.tasks.single().attempts)
+    }
+
+    @Test
+    fun workerRecoversTasksLeftRunningByPreviousProcess() = runTest {
+        val task = ChapterArtTask(
+            id = "task-stale", bookId = "book-1", chapterId = "chapter-1",
+            chapterIndex = 1, paragraphIndex = 1, selection = "text", prompt = "prompt",
+            status = ChapterArtTaskStatus.RUNNING, attempts = 1, createdAt = 1L
+        )
+        val store = MemoryQueueStore(ChapterArtTaskQueue(tasks = listOf(task)))
+        val generator = FakeImageGenerator()
+        val worker = ChapterArtQueueWorker(store, generator, FakeImageStore()) { 20L }
+
+        val result = worker.runPending(ImageProvider.QWEN_FAST, "")
+
+        assertEquals(1, result.succeeded)
+        assertEquals(1, generator.calls)
+    }
+
 }
