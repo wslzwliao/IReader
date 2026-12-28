@@ -18,7 +18,12 @@ data class CharacterMemoryRevision(
     val personality: String? = null,
     val history: String? = null,
     val status: String? = null,
-    val gender: String? = null
+    val gender: String? = null,
+    val previousAppearance: String? = null,
+    val previousPersonality: String? = null,
+    val previousHistory: String? = null,
+    val previousStatus: String? = null,
+    val previousGender: String? = null
 )
 
 @Serializable
@@ -105,7 +110,12 @@ object CharacterMemoryManager {
                 personality = changedValues["personality"],
                 history = changedValues["history"],
                 status = changedValues["status"],
-                gender = changedValues["gender"]
+                gender = changedValues["gender"],
+                previousAppearance = previous?.appearance,
+                previousPersonality = previous?.personality,
+                previousHistory = previous?.history,
+                previousStatus = previous?.status,
+                previousGender = previous?.gender
             )
         } else null
 
@@ -152,6 +162,61 @@ object CharacterMemoryManager {
     ): CharacterMemoryStore = store.copy(records = store.records.filterNot {
         it.bookId == bookId && it.characterId == characterId
     })
+
+    /** Save a manually edited profile and retain a before/after revision. */
+    fun saveProfile(store: CharacterMemoryStore, updated: CharacterMemoryRecord, timestamp: Long): CharacterMemoryStore {
+        val index = store.records.indexOfFirst { it.bookId == updated.bookId && it.characterId == updated.characterId }
+        if (index < 0) return store
+        val previous = store.records[index]
+        val appearance = if (previous.locked) previous.appearance else updated.appearance
+        val changed = previous.gender != updated.gender || previous.appearance != appearance || previous.personality != updated.personality || previous.history != updated.history || previous.status != updated.status
+        val revision = if (changed) CharacterMemoryRevision(
+            id = "revision-$timestamp-${updated.characterId}", timestamp = timestamp, source = "manual", summary = "手动编辑角色档案",
+            appearance = appearance.takeIf { it != previous.appearance }, personality = updated.personality.takeIf { it != previous.personality },
+            history = updated.history.takeIf { it != previous.history }, status = updated.status.takeIf { it != previous.status }, gender = updated.gender.takeIf { it != previous.gender },
+            previousAppearance = previous.appearance, previousPersonality = previous.personality, previousHistory = previous.history, previousStatus = previous.status, previousGender = previous.gender
+        ) else null
+        val next = updated.copy(appearance = appearance, locked = previous.locked, revisions = (previous.revisions + listOfNotNull(revision)).takeLast(MAX_REVISIONS))
+        return store.copy(records = store.records.toMutableList().also { it[index] = next })
+    }
+
+    fun restoreRevision(store: CharacterMemoryStore, bookId: String, characterId: String, revisionId: String, timestamp: Long): CharacterMemoryStore {
+        val index = store.records.indexOfFirst { it.bookId == bookId && it.characterId == characterId }
+        if (index < 0) return store
+        val record = store.records[index]
+        val revision = record.revisions.firstOrNull { it.id == revisionId } ?: return store
+        val appearance = if (record.locked) record.appearance else revision.previousAppearance ?: record.appearance
+        val personality = revision.previousPersonality ?: record.personality
+        val history = revision.previousHistory ?: record.history
+        val status = revision.previousStatus ?: record.status
+        val gender = revision.previousGender ?: record.gender
+        val restored = record.copy(appearance = appearance, personality = personality, history = history, status = status, gender = gender,
+            revisions = (record.revisions + CharacterMemoryRevision(
+                id = "revision-$timestamp-$characterId-restore", timestamp = timestamp, source = "manual-restore", summary = "恢复到 ${revision.timestamp} 的版本",
+                appearance = appearance.takeIf { it != record.appearance }, personality = personality.takeIf { it != record.personality },
+                history = history.takeIf { it != record.history }, status = status.takeIf { it != record.status }, gender = gender.takeIf { it != record.gender },
+                previousAppearance = record.appearance, previousPersonality = record.personality, previousHistory = record.history, previousStatus = record.status, previousGender = record.gender
+            )).takeLast(MAX_REVISIONS))
+        return store.copy(records = store.records.toMutableList().also { it[index] = restored })
+    }
+
+    fun mergeProfiles(store: CharacterMemoryStore, bookId: String, primaryCharacterId: String, duplicateCharacterId: String): CharacterMemoryStore {
+        if (primaryCharacterId == duplicateCharacterId) return store
+        val primary = store.records.firstOrNull { it.bookId == bookId && it.characterId == primaryCharacterId } ?: return store
+        val duplicate = store.records.firstOrNull { it.bookId == bookId && it.characterId == duplicateCharacterId } ?: return store
+        val merged = primary.copy(
+            aliases = (primary.aliases + duplicate.aliases + duplicate.name).map(String::trim).filter(String::isNotBlank).filterNot { it.equals(primary.name, true) }.distinct(),
+            gender = primary.gender.ifBlank { duplicate.gender },
+            appearance = if (primary.locked) primary.appearance else primary.appearance.ifBlank { duplicate.appearance },
+            personality = primary.personality.ifBlank { duplicate.personality }, history = primary.history.ifBlank { duplicate.history }, status = primary.status.ifBlank { duplicate.status },
+            locked = primary.locked || duplicate.locked,
+            firstSeenChapter = listOfNotNull(primary.firstSeenChapter, duplicate.firstSeenChapter).minOrNull(),
+            lastSeenChapter = listOfNotNull(primary.lastSeenChapter, duplicate.lastSeenChapter).maxOrNull(),
+            lastSeenAt = maxOf(primary.lastSeenAt, duplicate.lastSeenAt),
+            revisions = (primary.revisions + duplicate.revisions).distinctBy { it.id }.sortedBy { it.timestamp }.takeLast(MAX_REVISIONS)
+        )
+        return store.copy(records = store.records.filterNot { it.bookId == bookId && it.characterId == duplicateCharacterId }.map { if (it.bookId == bookId && it.characterId == primaryCharacterId) merged else it })
+    }
 
     fun recall(
         store: CharacterMemoryStore,
