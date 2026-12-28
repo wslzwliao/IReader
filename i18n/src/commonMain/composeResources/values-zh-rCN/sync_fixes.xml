@@ -1,0 +1,13 @@
+<resources>
+    <string name="sync_cloud_guide">在两台设备上选择相同的私有存储。先在原设备上同步，再在第二台设备上同步。仅登录 IReader 只能恢复账户统计数据。</string>
+    <string name="sync_cloud_drive_description">将书架和所选数据保存在你的 IReader 文件夹中。</string>
+    <string name="sync_cloud_supabase_description">使用个人数据库同步书架、章节和阅读历史。</string>
+    <string name="sync_cloud_progress">阅读进度与历史记录</string>
+    <string name="sync_cloud_progress_description">同步阅读时长、连续阅读天数、章节和书籍数量以及阅读位置。若要在新设备上恢复历史记录，请启用章节同步。</string>
+    <string name="sync_cloud_tracking">小说追踪</string>
+    <string name="sync_cloud_tracking_description">同步服务关联、阅读进度、评分和阅读状态。请在每台设备上分别登录追踪服务。</string>
+    <string name="sync_cloud_appearance">阅读器设置</string>
+    <string name="sync_cloud_appearance_description">同步字体大小、行高、段落间距、缩进和沉浸模式。首次同步时会使用现有云端设置。</string>
+    <string name="sync_cloud_on_changes">更改后自动同步</string>
+    <string name="sync_cloud_on_changes_description">应用运行期间，在书架、章节、历史记录或追踪信息发生变化后同步所选数据。</string>
+</resources>
