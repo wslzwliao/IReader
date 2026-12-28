@@ -120,7 +120,8 @@ Generate an image prompt based on this chapter.
         styleHint: String = "",
         preferredFocus: PromptFocus = PromptFocus.AUTO,
         promptPreset: PromptTemplatePreset? = null,
-        promptMode: PromptTemplateMode = PromptTemplateMode.TAGS
+        promptMode: PromptTemplateMode = PromptTemplateMode.TAGS,
+        lexicon: VisualSceneLexicon = VisualSceneLexicon.defaults()
     ): Result<ScenePromptResult> {
         val cleanSelection = cleanChapterText(selection)
         if (cleanSelection.length < 16) {
@@ -165,6 +166,14 @@ ${context.ifBlank { "（无）" }}
 
 【本次选取正文】
 $cleanSelection
+
+【可用英文视觉标签提示】
+${if (promptMode == PromptTemplateMode.TAGS && lexicon.enableTagHints) {
+            SceneExcerptSelector.extractTagHints("$cleanSelection $context").joinToString(", ")
+                .ifBlank { "（无额外标签提示）" }
+        } else {
+            "（当前模式不使用标签提示）"
+        }}
         """.trimIndent()
 
         val compiledMessages = promptPreset?.let { preset ->
