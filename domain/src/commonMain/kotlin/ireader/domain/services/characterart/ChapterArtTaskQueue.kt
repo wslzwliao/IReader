@@ -1,0 +1,138 @@
+package ireader.domain.services.characterart
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class ChapterArtTaskStatus {
+    PENDING,
+    RUNNING,
+    SUCCEEDED,
+    FAILED,
+    CANCELLED
+}
+
+@Serializable
+data class ChapterArtTask(
+    val id: String,
+    val bookId: String,
+    val chapterId: String,
+    val chapterIndex: Int,
+    val paragraphIndex: Int,
+    val selection: String,
+    val context: String = "",
+    val prompt: String = "",
+    val negativePrompt: String = "",
+    val status: ChapterArtTaskStatus = ChapterArtTaskStatus.PENDING,
+    val attempts: Int = 0,
+    val maxAttempts: Int = 3,
+    val createdAt: Long,
+    val updatedAt: Long = createdAt,
+    val error: String = ""
+) {
+    val uniqueKey: String get() = "$bookId:$chapterId:$paragraphIndex"
+}
+
+@Serializable
+data class ChapterArtTaskQueue(
+    val version: Int = 1,
+    val tasks: List<ChapterArtTask> = emptyList(),
+    val maxConcurrent: Int = 1
+)
+
+object ChapterArtTaskQueueManager {
+    private const val MAX_TASKS = 2000
+
+    fun enqueue(
+        queue: ChapterArtTaskQueue,
+        incoming: List<ChapterArtTask>,
+        retryFailed: Boolean = false
+    ): ChapterArtTaskQueue {
+        val tasks = queue.tasks.toMutableList()
+        incoming.forEach { task ->
+            val index = tasks.indexOfFirst { it.uniqueKey == task.uniqueKey }
+            if (index < 0) {
+                tasks += task
+            } else if (retryFailed && tasks[index].status == ChapterArtTaskStatus.FAILED) {
+                tasks[index] = tasks[index].copy(
+                    status = ChapterArtTaskStatus.PENDING,
+                    attempts = 0,
+                    error = "",
+                    updatedAt = task.updatedAt
+                )
+            }
+        }
+        return queue.copy(tasks = tasks.takeLast(MAX_TASKS))
+    }
+
+    fun claimNext(queue: ChapterArtTaskQueue, now: Long): Pair<ChapterArtTaskQueue, ChapterArtTask?> {
+        val runningCount = queue.tasks.count { it.status == ChapterArtTaskStatus.RUNNING }
+        if (runningCount >= queue.maxConcurrent.coerceIn(1, 4)) return queue to null
+        val nextIndex = queue.tasks.indexOfFirst { it.status == ChapterArtTaskStatus.PENDING }
+        if (nextIndex < 0) return queue to null
+        val task = queue.tasks[nextIndex].copy(
+            status = ChapterArtTaskStatus.RUNNING,
+            attempts = queue.tasks[nextIndex].attempts + 1,
+            updatedAt = now,
+            error = ""
+        )
+        val updated = queue.tasks.toMutableList().also { it[nextIndex] = task }
+        return queue.copy(tasks = updated) to task
+    }
+
+    fun complete(queue: ChapterArtTaskQueue, taskId: String, now: Long): ChapterArtTaskQueue =
+        update(queue, taskId) {
+            it.copy(status = ChapterArtTaskStatus.SUCCEEDED, updatedAt = now, error = "")
+        }
+
+    fun fail(
+        queue: ChapterArtTaskQueue,
+        taskId: String,
+        error: String,
+        now: Long
+    ): ChapterArtTaskQueue = update(queue, taskId) { task ->
+        task.copy(
+            status = if (task.attempts < task.maxAttempts) {
+                ChapterArtTaskStatus.PENDING
+            } else {
+                ChapterArtTaskStatus.FAILED
+            },
+            updatedAt = now,
+            error = error.take(1000)
+        )
+    }
+
+    fun retryFailed(queue: ChapterArtTaskQueue, now: Long): ChapterArtTaskQueue =
+        queue.copy(tasks = queue.tasks.map { task ->
+            if (task.status == ChapterArtTaskStatus.FAILED) {
+                task.copy(
+                    status = ChapterArtTaskStatus.PENDING,
+                    attempts = 0,
+                    updatedAt = now,
+                    error = ""
+                )
+            } else task
+        })
+
+    fun cancel(queue: ChapterArtTaskQueue, taskId: String, now: Long): ChapterArtTaskQueue =
+        update(queue, taskId) { task ->
+            if (task.status == ChapterArtTaskStatus.SUCCEEDED) task
+            else task.copy(status = ChapterArtTaskStatus.CANCELLED, updatedAt = now)
+        }
+
+    fun clearFinished(queue: ChapterArtTaskQueue): ChapterArtTaskQueue =
+        queue.copy(tasks = queue.tasks.filter {
+            it.status != ChapterArtTaskStatus.SUCCEEDED &&
+                it.status != ChapterArtTaskStatus.CANCELLED
+        })
+
+    fun progress(queue: ChapterArtTaskQueue): Pair<Int, Int> =
+        queue.tasks.count { it.status == ChapterArtTaskStatus.SUCCEEDED } to queue.tasks.size
+
+    private inline fun update(
+        queue: ChapterArtTaskQueue,
+        taskId: String,
+        transform: (ChapterArtTask) -> ChapterArtTask
+    ): ChapterArtTaskQueue = queue.copy(
+        tasks = queue.tasks.map { if (it.id == taskId) transform(it) else it }
+    )
+}
