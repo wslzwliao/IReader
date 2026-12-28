@@ -237,7 +237,7 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
             ) {
                 Column {
                     Text("翻页间隔触发")
-                    Text("连续阅读模式下，按正文段落间隔寻找下一个配图场景。", style = MaterialTheme.typography.bodySmall)
+                    Text("阅读过程中按正文段落间隔寻找下一个配图场景。", style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(
                     checked = pageIntervalEnabled,
