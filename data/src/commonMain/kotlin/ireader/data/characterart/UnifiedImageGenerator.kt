@@ -66,7 +66,14 @@ class UnifiedImageGenerator(
                 qwenFastGenerator.generateImage(apiKey, prompt, characterName, bookTitle, style)
             }
             ImageProvider.HUGGING_FACE -> {
-                huggingFaceGenerator.generateImage(apiKey, prompt, characterName, bookTitle, style)
+                huggingFaceGenerator.generateWithModel(
+                    apiKey,
+                    prompt,
+                    characterName,
+                    bookTitle,
+                    style,
+                    modelId ?: "stabilityai/stable-diffusion-xl-base-1.0"
+                )
             }
             ImageProvider.STABILITY_AI -> {
                 stabilityAiGenerator.generateWithModel(
