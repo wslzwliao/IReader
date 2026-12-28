@@ -1,0 +1,135 @@
+package ireader.domain.services.characterart
+
+/**
+ * Foreground queue executor. The host supplies image persistence because chapter image
+ * storage is platform/app specific. The callback should be idempotent for a given task ID.
+ *
+ * Processing is intentionally serial in this first version: it avoids racing preference-backed
+ * queue updates and respects providers with strict request limits. maxConcurrent remains a
+ * queue-level setting for a later worker implementation.
+ */
+class ChapterArtQueueWorker(
+    private val settings: CharacterArtSettingsRepository,
+    private val imageGenerator: CharacterArtImageGenerator,
+    private val clock: () -> Long
+) {
+    data class RunSummary(
+        val succeeded: Int,
+        val failed: Int,
+        val remaining: Int
+    )
+
+    suspend fun runPending(
+        provider: ImageProvider,
+        apiKey: String,
+        defaultModelId: String? = null,
+        defaultStyle: String = "digital art",
+        saveImage: suspend (task: ChapterArtTask, image: GeneratedImage) -> String
+    ): RunSummary {
+        if (provider.requiresApiKey && apiKey.isBlank()) {
+            return RunSummary(succeeded = 0, failed = 0, remaining = pendingCount())
+        }
+
+        var succeeded = 0
+        var failed = 0
+        while (true) {
+            val current = settings.loadTaskQueue()
+            val (claimedQueue, task) = ChapterArtTaskQueueManager.claimNext(current, clock())
+            if (task == null) break
+            settings.saveTaskQueue(claimedQueue)
+
+            try {
+                val prompt = task.prompt.ifBlank { task.selection }
+                val generated = imageGenerator.generateImage(
+                    provider = provider,
+                    apiKey = apiKey,
+                    prompt = prompt,
+                    characterName = task.characterName,
+                    bookTitle = task.bookTitle.ifBlank { task.bookId },
+                    style = task.style.ifBlank { defaultStyle },
+                    modelId = task.modelId ?: defaultModelId
+                )
+                generated.fold(
+                    onSuccess = { image ->
+                        // The task may have been cancelled while the provider was generating.
+                        val latest = settings.loadTaskQueue()
+                        val latestTask = latest.tasks.firstOrNull { it.id == task.id }
+                        if (latestTask?.status != ChapterArtTaskStatus.CANCELLED) {
+                            val uri = saveImage(task, image)
+                            val afterSave = settings.loadTaskQueue()
+                            if (afterSave.tasks.firstOrNull { it.id == task.id }?.status != ChapterArtTaskStatus.CANCELLED) {
+                                settings.saveTaskQueue(
+                                    ChapterArtTaskQueueManager.complete(afterSave, task.id, clock(), uri)
+                                )
+                                succeeded++
+                            }
+                        }
+                    },
+                    onFailure = { error ->
+                        val latest = settings.loadTaskQueue()
+                        if (latest.tasks.firstOrNull { it.id == task.id }?.status != ChapterArtTaskStatus.CANCELLED) {
+                            settings.saveTaskQueue(
+                                ChapterArtTaskQueueManager.fail(
+                                    latest,
+                                    task.id,
+                                    error.message ?: error::class.simpleName.orEmpty(),
+                                    clock()
+                                )
+                            )
+                            failed++
+                        }
+                    }
+                )
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                // Leave the claimed task retryable instead of swallowing coroutine cancellation.
+                val latest = settings.loadTaskQueue()
+                val running = latest.tasks.firstOrNull { it.id == task.id }
+                if (running?.status == ChapterArtTaskStatus.RUNNING) {
+                    settings.saveTaskQueue(
+                        latest.copy(tasks = latest.tasks.map {
+                            if (it.id == task.id) it.copy(
+                                status = ChapterArtTaskStatus.PENDING,
+                                updatedAt = clock(),
+                                error = "任务执行被取消"
+                            ) else it
+                        })
+                    )
+                }
+                throw cancelled
+            } catch (error: Exception) {
+                val latest = settings.loadTaskQueue()
+                if (latest.tasks.firstOrNull { it.id == task.id }?.status != ChapterArtTaskStatus.CANCELLED) {
+                    settings.saveTaskQueue(
+                        ChapterArtTaskQueueManager.fail(
+                            latest,
+                            task.id,
+                            error.message ?: error::class.simpleName.orEmpty(),
+                            clock()
+                        )
+                    )
+                    failed++
+                }
+            }
+        }
+
+        return RunSummary(succeeded, failed, pendingCount())
+    }
+
+    fun cancel(taskId: String) {
+        val queue = settings.loadTaskQueue()
+        settings.saveTaskQueue(ChapterArtTaskQueueManager.cancel(queue, taskId, clock()))
+    }
+
+    fun retryFailed() {
+        val queue = settings.loadTaskQueue()
+        settings.saveTaskQueue(ChapterArtTaskQueueManager.retryFailed(queue, clock()))
+    }
+
+    fun clearFinished() {
+        settings.saveTaskQueue(ChapterArtTaskQueueManager.clearFinished(settings.loadTaskQueue()))
+    }
+
+    private fun pendingCount(): Int = settings.loadTaskQueue().tasks.count {
+        it.status == ChapterArtTaskStatus.PENDING || it.status == ChapterArtTaskStatus.RUNNING
+    }
+}
