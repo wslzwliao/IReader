@@ -359,6 +359,10 @@ Visit.*for more chapters"""
     fun characterArtMemory(): Preference<String> {
         return preferenceStore.getString("character_art_memory_v1", "")
     }
+    
+    fun characterArtTaskQueue(): Preference<String> {
+        return preferenceStore.getString("character_art_task_queue_v1", "")
+    }
 
     fun characterArtAutoGenerationEnabled(): Preference<Boolean> {
         return preferenceStore.getBoolean("character_art_auto_generation_enabled", false)
