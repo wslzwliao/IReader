@@ -111,6 +111,12 @@ fun CommonNavHost(
                 onBack = { nav.popBackStack() }
             )
         }
+        composable(NavigationRoutes.characterProfiles) {
+            val nav = requireNotNull(LocalNavigator.current)
+            ireader.presentation.ui.settings.characterart.CharacterProfileSettingsScreen(
+                onBack = { nav.popBackStack() }
+            )
+        }
         composable(NavigationRoutes.appearance) {
             AppearanceScreenSpec().Content()
         }
