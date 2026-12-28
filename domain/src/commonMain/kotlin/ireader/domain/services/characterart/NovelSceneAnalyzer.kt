@@ -149,10 +149,19 @@ object NovelSceneAnalyzer {
                     if (index > 0 && index < paragraphs.lastIndex) append('\n')
                     if (index < paragraphs.lastIndex) append(cleanNovelText(paragraphs[index + 1]))
                 }.take(config.maximumContextCharacters)
+                val excerpt = SceneExcerptSelector.selectPassingExcerpt(
+                    text = clean,
+                    directCharacters = matched,
+                    contextCharacters = contextMatched,
+                    lexicon = lexicon,
+                    requireFemaleSubject = config.preferFemaleCharacters
+                )
                 scored.copy(
                     paragraphIndex = index,
+                    text = excerpt.text,
                     context = context,
-                    matchedCharacters = (matched + contextMatched).distinctBy { it.id }
+                    matchedCharacters = (matched + contextMatched).distinctBy { it.id },
+                    score = excerpt.score
                 )
             }
             .maxByOrNull { it.score }
