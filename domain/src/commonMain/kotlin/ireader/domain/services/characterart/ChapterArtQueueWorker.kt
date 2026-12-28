@@ -4,6 +4,19 @@ import ireader.core.io.FileSystem
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+
+/**
+ * Platform hook for durable queue execution. Android uses WorkManager; platforms without
+ * an OS background scheduler return false and keep the foreground coroutine fallback.
+ */
+fun interface ChapterArtQueueScheduler {
+    fun schedule(providerName: String): Boolean
+}
+
+object NoOpChapterArtQueueScheduler : ChapterArtQueueScheduler {
+    override fun schedule(providerName: String): Boolean = false
+}
+
 interface ChapterArtImageStore {
     suspend fun save(task: ChapterArtTask, image: GeneratedImage): String
 }
