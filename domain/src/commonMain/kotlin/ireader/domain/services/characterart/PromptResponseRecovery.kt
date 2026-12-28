@@ -20,7 +20,7 @@ object PromptResponseRecovery {
             if (quoted) {
                 when {
                     escaped -> escaped = false
-                    char == '\\\\' -> escaped = true
+                    char == '\\' -> escaped = true
                     char == '"' -> quoted = false
                 }
                 continue
