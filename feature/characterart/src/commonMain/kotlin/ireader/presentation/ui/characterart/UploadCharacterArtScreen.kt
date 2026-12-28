@@ -332,6 +332,8 @@ fun UploadCharacterArtScreen(
                                         onFetchModels(provider, when (provider) {
                                             AIProviderOption.GEMINI -> geminiApiKey
                                             AIProviderOption.POLLINATIONS -> pollinationsApiKey
+                                            AIProviderOption.HUGGING_FACE -> huggingFaceApiKey
+                                            AIProviderOption.STABILITY_AI -> stabilityAiApiKey
                                             AIProviderOption.QWEN_FAST -> ""
                                         })
                                         showProviderSelector = false
