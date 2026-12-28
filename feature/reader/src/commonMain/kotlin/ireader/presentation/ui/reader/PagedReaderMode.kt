@@ -825,6 +825,9 @@ private fun PagedParagraphView(
                     paragraphTranslationEnabled = preferences.paragraphTranslationEnabled,
                     onTranslateRequest = { selectedText ->
                         vm.showParagraphTranslation(selectedText)
+                    },
+                    onGenerateArt = { selectedText ->
+                        vm.showChapterArtDialogForSelection(selectedText, item.originalIndex)
                     }
                 )
             }
