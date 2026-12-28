@@ -16,7 +16,7 @@ interface ChapterArtTaskQueueStore {
  */
 class CharacterArtSettingsRepository(
     private val preferences: ReaderPreferences
-) {
+) : ChapterArtTaskQueueStore {
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
