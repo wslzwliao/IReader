@@ -875,6 +875,8 @@ class ReaderScreenViewModel(
         val currentState = _state.value as? ReaderState.Success ?: return
         val apiKey = translationEnginesManager.getApiKeyForCurrentEngine()
         if (apiKey.isBlank()) {
+            pendingArtSelection = null
+            pendingArtParagraphIndex = null
             updateSuccessState {
                 it.copy(
                     showChapterArtDialog = false,
@@ -889,6 +891,8 @@ class ReaderScreenViewModel(
             .filterIsInstance<Text>()
             .joinToString("\n\n") { it.text }
         if (chapterText.length < 100) {
+            pendingArtSelection = null
+            pendingArtParagraphIndex = null
             updateSuccessState {
                 it.copy(
                     showChapterArtDialog = false,
