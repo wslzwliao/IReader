@@ -204,11 +204,19 @@ object CharacterMemoryManager {
         if (primaryCharacterId == duplicateCharacterId) return store
         val primary = store.records.firstOrNull { it.bookId == bookId && it.characterId == primaryCharacterId } ?: return store
         val duplicate = store.records.firstOrNull { it.bookId == bookId && it.characterId == duplicateCharacterId } ?: return store
+        fun combineText(first: String, second: String): String = listOf(first.trim(), second.trim())
+            .filter(String::isNotBlank).distinct().joinToString("\\n\\n")
         val merged = primary.copy(
             aliases = (primary.aliases + duplicate.aliases + duplicate.name).map(String::trim).filter(String::isNotBlank).filterNot { it.equals(primary.name, true) }.distinct(),
             gender = primary.gender.ifBlank { duplicate.gender },
-            appearance = if (primary.locked) primary.appearance else primary.appearance.ifBlank { duplicate.appearance },
-            personality = primary.personality.ifBlank { duplicate.personality }, history = primary.history.ifBlank { duplicate.history }, status = primary.status.ifBlank { duplicate.status },
+            appearance = when {
+                primary.locked -> primary.appearance
+                duplicate.locked -> duplicate.appearance
+                else -> primary.appearance.ifBlank { duplicate.appearance }
+            },
+            personality = combineText(primary.personality, duplicate.personality),
+            history = combineText(primary.history, duplicate.history),
+            status = primary.status.ifBlank { duplicate.status },
             locked = primary.locked || duplicate.locked,
             firstSeenChapter = listOfNotNull(primary.firstSeenChapter, duplicate.firstSeenChapter).minOrNull(),
             lastSeenChapter = listOfNotNull(primary.lastSeenChapter, duplicate.lastSeenChapter).maxOrNull(),
