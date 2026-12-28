@@ -832,6 +832,16 @@ class ReaderScreenViewModel(
     private var lastArtContext: String = ""
     private var lastArtParagraphIndex: Int = 0
     private var lastArtCharacterName: String = ""
+    private var pendingArtSelection: String? = null
+    private var pendingArtParagraphIndex: Int? = null
+
+    fun showChapterArtDialogForSelection(selection: String, paragraphIndex: Int) {
+        val cleaned = selection.trim()
+        if (cleaned.isBlank()) return
+        pendingArtSelection = cleaned
+        pendingArtParagraphIndex = paragraphIndex
+        showChapterArtDialog()
+    }
 
     // Successful illustrations are keyed by the original reader content index.
     var chapterArtResults by mutableStateOf<Map<Int, String>>(emptyMap())
@@ -938,9 +948,22 @@ class ReaderScreenViewModel(
                 )
                 val matchedCharacters = selectedScene?.matchedCharacters
                     ?: NovelSceneAnalyzer.matchCharacters(chapterText, characterProfiles, bookId)
-                lastArtSelection = selectedScene?.text ?: chapterText
-                lastArtContext = selectedScene?.context.orEmpty()
-                lastArtParagraphIndex = paragraphs.getOrNull(selectedScene?.paragraphIndex ?: paragraphs.size / 2)?.first ?: 0
+                val manualSelection = pendingArtSelection
+                val manualParagraphIndex = pendingArtParagraphIndex
+                pendingArtSelection = null
+                pendingArtParagraphIndex = null
+                val manualParagraphPosition = paragraphs.indexOfFirst { it.first == manualParagraphIndex }
+                val manualContext = if (manualParagraphPosition >= 0) {
+                    paragraphs.drop((manualParagraphPosition - 2).coerceAtLeast(0))
+                        .take(5)
+                        .filterNot { it.second == manualSelection }
+                        .joinToString("\n\n") { it.second }
+                } else ""
+                lastArtSelection = manualSelection ?: selectedScene?.text ?: chapterText
+                lastArtContext = if (manualSelection != null) manualContext else selectedScene?.context.orEmpty()
+                lastArtParagraphIndex = manualParagraphIndex
+                    ?: paragraphs.getOrNull(selectedScene?.paragraphIndex ?: paragraphs.size / 2)?.first
+                    ?: 0
                 lastArtCharacterName = matchedCharacters.firstOrNull()?.name.orEmpty()
                 val presetLibrary = settings.loadPromptPresetLibrary()
                 val preset = presetLibrary.activePreset()
@@ -951,8 +974,8 @@ class ReaderScreenViewModel(
                 }
 
                 chapterArtPromptGenerator.generateScenePrompt(
-                    selection = selectedScene?.text ?: chapterText,
-                    context = selectedScene?.context.orEmpty(),
+                    selection = lastArtSelection,
+                    context = lastArtContext,
                     matchedCharacters = matchedCharacters,
                     memoryContext = CharacterMemoryManager.renderContext(memories),
                     preferredFocus = focus,
