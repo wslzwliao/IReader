@@ -11,7 +11,9 @@ import kotlinx.serialization.json.jsonPrimitive
 data class CharacterPromptCaption(
     val name: String = "",
     val caption: String,
-    val negative: String = ""
+    val negative: String = "",
+    val centerX: Double? = null,
+    val centerY: Double? = null
 )
 
 data class ScenePromptResult(
@@ -19,6 +21,7 @@ data class ScenePromptResult(
     val negativePrompt: String = "",
     val aspect: String? = null,
     val characterCaptions: List<CharacterPromptCaption> = emptyList(),
+    val paragraphIndex: Int? = null,
     val rawResponse: String = ""
 )
 
@@ -52,25 +55,41 @@ object LlmPromptOutputParser {
                 val aspect = parsed.string("aspect").lowercase().takeIf {
                     it in setOf("portrait", "landscape", "square")
                 }
-                val captions = parsed["charCaptions"] ?: parsed["char_captions"]
+                val rawCaptions = parsed["charCaptions"] ?: parsed["char_captions"]
+                val captions = rawCaptions ?: parsed["characters"]
                 val characterCaptions = runCatching {
                     captions?.jsonArray?.mapNotNull { item ->
                         val row = item.jsonObject
-                        val caption = row.string("caption", "tag", "prompt")
+                        val caption = listOf(
+                            row.string("caption", "tag", "prompt"),
+                            row.string("nl")
+                        ).filter(String::isNotBlank).distinct().joinToString(", ")
                         caption.takeIf(String::isNotBlank)?.let {
+                            val center = runCatching { row["center"]?.jsonObject }.getOrNull()
                             CharacterPromptCaption(
                                 name = row.string("name"),
                                 caption = it,
-                                negative = row.string("negative", "uc")
+                                negative = row.string("negative", "uc"),
+                                centerX = center?.string("x")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
+                                centerY = center?.string("y")?.toDoubleOrNull()?.coerceIn(0.0, 1.0)
                             )
                         }
                     }?.take(6).orEmpty()
                 }.getOrDefault(emptyList())
+                val paragraphIndex = parsed.string("index", "paragraphIndex")
+                    .toDoubleOrNull()?.takeIf { it >= 0 }?.toInt()
                 if (positive.isNotBlank()) {
                     val invalid = detectInvalidPrompt(positive)
                     if (invalid != null) return Result.failure(IllegalArgumentException(invalid))
                     return Result.success(
-                        ScenePromptResult(positive, negative, aspect, characterCaptions, raw)
+                        ScenePromptResult(
+                            positivePrompt = positive,
+                            negativePrompt = negative,
+                            aspect = aspect,
+                            characterCaptions = characterCaptions,
+                            paragraphIndex = paragraphIndex,
+                            rawResponse = raw
+                        )
                     )
                 }
                 return Result.failure(IllegalArgumentException("模型返回了 JSON，但 positive 字段为空"))
