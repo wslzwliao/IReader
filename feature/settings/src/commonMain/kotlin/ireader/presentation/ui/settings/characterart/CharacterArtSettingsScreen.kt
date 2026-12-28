@@ -73,6 +73,10 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
     var modelMenu by remember { mutableStateOf(false) }
     var loadingModels by remember { mutableStateOf(false) }
     var modelMessage by remember { mutableStateOf<String?>(null) }
+    var autoAnalysisEnabled by remember { mutableStateOf(preferences.characterArtAutoAnalysisEnabled().get()) }
+    var autoEnqueueEnabled by remember { mutableStateOf(preferences.characterArtAutoGenerationEnabled().get()) }
+    var pageIntervalEnabled by remember { mutableStateOf(preferences.characterArtPageIntervalEnabled().get()) }
+    var pageInterval by remember { mutableStateOf(preferences.characterArtPageInterval().get().coerceIn(3, 30)) }
     var lexicon by remember { mutableStateOf(repository.loadVisualSceneLexicon()) }
     var library by remember { mutableStateOf(repository.loadPromptPresetLibrary()) }
 
@@ -194,6 +198,68 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
             modelMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
             Spacer(Modifier.height(8.dp))
+            Text("触发方式", style = MaterialTheme.typography.titleLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("进入新章节时自动分析")
+                    Text("自动分析场景并生成提示词，默认由你确认是否生图。", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = autoAnalysisEnabled,
+                    onCheckedChange = {
+                        autoAnalysisEnabled = it
+                        preferences.characterArtAutoAnalysisEnabled().set(it)
+                    }
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("自动触发后直接加入队列")
+                    Text("关闭时会先展示提示词，等待你确认。", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = autoEnqueueEnabled,
+                    onCheckedChange = {
+                        autoEnqueueEnabled = it
+                        preferences.characterArtAutoGenerationEnabled().set(it)
+                    }
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("翻页间隔触发")
+                    Text("连续阅读模式下，按正文段落间隔寻找下一个配图场景。", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = pageIntervalEnabled,
+                    onCheckedChange = {
+                        pageIntervalEnabled = it
+                        preferences.characterArtPageIntervalEnabled().set(it)
+                    }
+                )
+            }
+            if (pageIntervalEnabled) {
+                Text("触发间隔：$pageInterval 个正文段落")
+                Slider(
+                    value = pageInterval.toFloat(),
+                    onValueChange = {
+                        pageInterval = it.toInt().coerceIn(3, 30)
+                        preferences.characterArtPageInterval().set(pageInterval)
+                    },
+                    valueRange = 3f..30f,
+                    steps = 26
+                )
+            }
+
             Text("场景筛选词库", style = MaterialTheme.typography.titleLarge)
             Text("调整场景评分规则。修改会立即保存，并用于后续章节场景提取。", style = MaterialTheme.typography.bodySmall)
 
