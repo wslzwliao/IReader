@@ -153,17 +153,17 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                 ) { Text("重试失败任务") }
                 OutlinedButton(
                     onClick = {
-                        worker.clearFinished()
+                        worker.clearCancelled()
                         refreshQueue()
                     },
-                    enabled = !isRunning && completed + queue.tasks.count { it.status == ChapterArtTaskStatus.CANCELLED } > 0,
+                    enabled = !isRunning && queue.tasks.any { it.status == ChapterArtTaskStatus.CANCELLED },
                     modifier = Modifier.weight(1f)
-                ) { Text("清理已完成") }
+                ) { Text("清理已取消") }
             }
 
             message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
             if (queue.tasks.isEmpty()) {
-                Text("队列目前为空。阅读器的章节/选区入队功能接入后，任务会显示在这里。")
+                Text("队列目前为空。阅读器中生成场景提示词后，可以将结果加入这里。")
             } else {
                 queue.tasks.sortedByDescending { it.createdAt }.forEach { task ->
                     Card(modifier = Modifier.fillMaxWidth()) {
