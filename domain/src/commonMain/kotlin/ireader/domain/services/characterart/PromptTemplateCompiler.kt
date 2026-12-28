@@ -41,7 +41,10 @@ object PromptTemplateCompiler {
         selection: String,
         context: String,
         characters: List<NovelCharacterProfile>,
-        style: String
+        style: String,
+        focus: String = "",
+        memory: String = "",
+        visualHints: String = ""
     ): List<CompiledPromptMessage> {
         val sillyTavern = preset.blocks.filter { it.source == PromptTemplateSource.SILLYTAVERN }
         val native = preset.blocks.filter { it.source != PromptTemplateSource.SILLYTAVERN }
@@ -63,6 +66,9 @@ object PromptTemplateCompiler {
             "context" to context.ifBlank { "（无额外上下文）" },
             "characters" to characterText,
             "style" to style.ifBlank { "无固定画风词" },
+            "focus" to focus.ifBlank { "自动选择画面重点" },
+            "memory" to memory.ifBlank { "（暂无角色连续性记忆）" },
+            "visualHints" to visualHints.ifBlank { "（无额外标签提示）" },
             "mode" to if (mode == PromptTemplateMode.TAGS) "Danbooru 标签模式" else "自然语言描述模式"
         )
 
@@ -132,8 +138,15 @@ private fun defaultPromptPresets(): List<PromptTemplatePreset> = listOf(
                 role = PromptTemplateRole.USER,
                 content = """
 画风：{{style}}
+焦点要求：{{focus}}
 角色档案：
 {{characters}}
+
+角色连续性记忆：
+{{memory}}
+
+可用英文视觉标签：
+{{visualHints}}
 
 相邻上下文：
 {{context}}
@@ -160,8 +173,13 @@ private fun defaultPromptPresets(): List<PromptTemplatePreset> = listOf(
                 role = PromptTemplateRole.USER,
                 content = """
 Style: {{style}}
+Focus: {{focus}}
 Character references:
 {{characters}}
+Character continuity:
+{{memory}}
+English visual tag hints:
+{{visualHints}}
 Context:
 {{context}}
 Selected passage:
