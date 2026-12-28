@@ -154,7 +154,8 @@ fun ChapterArtPromptResultDialog(
     chapterTitle: String,
     onDismiss: () -> Unit,
     onProceedToUpload: () -> Unit,
-    onCopyPrompt: () -> Unit
+    onCopyPrompt: () -> Unit,
+    onAddToQueue: (() -> Unit)? = null
 ) {
     val localizeHelper = requireNotNull(LocalLocalizeHelper.current) { "LocalLocalizeHelper not provided" }
     val copyToClipboard = ireader.presentation.ui.core.ui.rememberClipboardCopy()
@@ -205,6 +206,9 @@ fun ChapterArtPromptResultDialog(
         },
         dismissButton = {
             Row {
+                if (onAddToQueue != null) {
+                    TextButton(onClick = onAddToQueue) { Text("加入队列") }
+                }
                 TextButton(
                     onClick = {
                         copyToClipboard(prompt)
