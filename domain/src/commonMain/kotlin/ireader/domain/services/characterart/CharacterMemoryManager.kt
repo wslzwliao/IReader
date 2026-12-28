@@ -205,7 +205,7 @@ object CharacterMemoryManager {
         val primary = store.records.firstOrNull { it.bookId == bookId && it.characterId == primaryCharacterId } ?: return store
         val duplicate = store.records.firstOrNull { it.bookId == bookId && it.characterId == duplicateCharacterId } ?: return store
         fun combineText(first: String, second: String): String = listOf(first.trim(), second.trim())
-            .filter(String::isNotBlank).distinct().joinToString("\\n\\n")
+            .filter(String::isNotBlank).distinct().joinToString("\n\n")
         val merged = primary.copy(
             aliases = (primary.aliases + duplicate.aliases + duplicate.name).map(String::trim).filter(String::isNotBlank).filterNot { it.equals(primary.name, true) }.distinct(),
             gender = primary.gender.ifBlank { duplicate.gender },
