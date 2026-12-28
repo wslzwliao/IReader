@@ -865,29 +865,31 @@ class ReaderScreenViewModel(
         if (!readerPreferences.characterArtPageIntervalEnabled().get()) return
         val currentState = _state.value as? ReaderState.Success ?: return
         val chapterKey = currentState.book.id.toString() + ":" + currentState.currentChapter.id
+        val textProgress = currentState.content.take(contentIndex + 1).count { it is Text } - 1
+        if (textProgress < 0) return
         val previousIndex = lastObservedArtPageByChapter[chapterKey]
         if (previousIndex == null) {
-            lastObservedArtPageByChapter[chapterKey] = contentIndex
+            lastObservedArtPageByChapter[chapterKey] = textProgress
             return
         }
-        if (contentIndex < previousIndex) {
-            lastObservedArtPageByChapter[chapterKey] = contentIndex
+        if (textProgress < previousIndex) {
+            lastObservedArtPageByChapter[chapterKey] = textProgress
             return
         }
-        if (contentIndex == previousIndex) return
+        if (textProgress == previousIndex) return
         if (currentState.isGeneratingArtPrompt || currentState.generatedArtPrompt != null || currentState.showChapterArtDialog) return
 
         val interval = readerPreferences.characterArtPageInterval().get().coerceIn(3, 30)
-        if (contentIndex / interval <= previousIndex / interval) {
-            lastObservedArtPageByChapter[chapterKey] = contentIndex
+        if (textProgress / interval <= previousIndex / interval) {
+            lastObservedArtPageByChapter[chapterKey] = textProgress
             return
         }
         val lastTrigger = readerPreferences.characterArtLastAutoIntervalTrigger().get()
         val lastTriggeredIndex = if (lastTrigger.startsWith(chapterKey + ":")) {
             lastTrigger.substringAfterLast(':').toIntOrNull() ?: -1
         } else -1
-        if (contentIndex / interval <= lastTriggeredIndex / interval) {
-            lastObservedArtPageByChapter[chapterKey] = contentIndex
+        if (textProgress / interval <= lastTriggeredIndex / interval) {
+            lastObservedArtPageByChapter[chapterKey] = textProgress
             return
         }
 
@@ -898,12 +900,12 @@ class ReaderScreenViewModel(
                 task.status != ireader.domain.services.characterart.ChapterArtTaskStatus.CANCELLED
         }
         if (existingTaskCount >= maximumTasks || translationEnginesManager.getApiKeyForCurrentEngine().isBlank()) {
-            lastObservedArtPageByChapter[chapterKey] = contentIndex
+            lastObservedArtPageByChapter[chapterKey] = textProgress
             return
         }
 
-        readerPreferences.characterArtLastAutoIntervalTrigger().set(chapterKey + ":" + contentIndex)
-        lastObservedArtPageByChapter[chapterKey] = contentIndex
+        readerPreferences.characterArtLastAutoIntervalTrigger().set(chapterKey + ":" + textProgress)
+        lastObservedArtPageByChapter[chapterKey] = textProgress
         generateChapterArtPrompt(
             focus = ireader.domain.services.characterart.PromptFocus.AUTO,
             targetContentIndex = contentIndex,
