@@ -166,7 +166,10 @@ fun ReadingScreen(
                 }
             }
         }
-        if (queueWorker.currentQueue().tasks.any { it.status == ireader.domain.services.characterart.ChapterArtTaskStatus.PENDING }) {
+        if (queueWorker.currentQueue().tasks.any {
+            it.status == ireader.domain.services.characterart.ChapterArtTaskStatus.PENDING ||
+                it.status == ireader.domain.services.characterart.ChapterArtTaskStatus.RUNNING
+        }) {
             vm.onChapterArtTaskQueued?.invoke()
         }
         onDispose {
