@@ -148,7 +148,8 @@ Generate an image prompt based on this chapter.
 4. 不要把比喻中的喻体当成真实画面内容。
 5. positive 和 negative 分开；positive 使用英文，negative 可使用英文。
 6. 只返回 JSON：{"positive":"...","negative":"...","aspect":"portrait|landscape|square","charCaptions":[{"name":"...","caption":"...","negative":""}]}。
-7. charCaptions 仅在画面中有多个明确角色且模型需要独立角色描述时返回。
+7. 多人同框时，若正文明确存在女性角色，优先让一名女性角色成为清晰的主视觉主体，其他人物作为次要角色；不要虚构女性角色或性别。
+8. charCaptions 仅在画面中有多个明确角色且模型需要独立角色描述时返回。
         """.trimIndent()
 
         val userPrompt = """
