@@ -1,6 +1,8 @@
 package ireader.domain.services.characterart
 
 import ireader.core.io.FileSystem
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 interface ChapterArtImageStore {
     suspend fun save(task: ChapterArtTask, image: GeneratedImage): String
@@ -37,6 +39,8 @@ class ChapterArtQueueWorker(
     private val imageStore: ChapterArtImageStore,
     private val clock: () -> Long
 ) {
+    private val runMutex = Mutex()
+
     data class RunSummary(
         val succeeded: Int,
         val failed: Int,
@@ -48,11 +52,11 @@ class ChapterArtQueueWorker(
         apiKey: String,
         defaultModelId: String? = null,
         defaultStyle: String = "digital art"
-    ): RunSummary {
+    ): RunSummary = runMutex.withLock {
         val recovered = ChapterArtTaskQueueManager.recoverInterrupted(settings.loadTaskQueue(), clock())
         settings.saveTaskQueue(recovered)
         if (provider.requiresApiKey && apiKey.isBlank()) {
-            return RunSummary(succeeded = 0, failed = 0, remaining = pendingCount())
+            return@withLock RunSummary(succeeded = 0, failed = 0, remaining = pendingCount())
         }
 
         var succeeded = 0
@@ -140,7 +144,7 @@ class ChapterArtQueueWorker(
             }
         }
 
-        return RunSummary(succeeded, failed, pendingCount())
+        RunSummary(succeeded, failed, pendingCount())
     }
 
     fun enqueue(
