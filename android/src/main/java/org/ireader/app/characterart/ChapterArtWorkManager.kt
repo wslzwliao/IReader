@@ -1,6 +1,7 @@
 package org.ireader.app.characterart
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
@@ -17,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import java.util.concurrent.TimeUnit
 
 /**
  * Durable Android executor. API keys are deliberately read from app preferences at execution
@@ -51,7 +53,7 @@ class ChapterArtWorkManagerWorker(
         }
 
         try {
-            val summary = queueWorker.runPending(provider, apiKey)
+            val summary = queueWorker.runPending(provider, apiKey, maxTasks = MAX_TASKS_PER_RUN)
             if (summary.remaining > 0 && !isStopped) {
                 Result.retry()
             } else {
@@ -77,6 +79,7 @@ class ChapterArtWorkManagerWorker(
         const val KEY_FAILED = "chapter_art_failed"
         const val KEY_REMAINING = "chapter_art_remaining"
         const val UNIQUE_WORK_NAME = "ireader_chapter_art_queue"
+        const val MAX_TASKS_PER_RUN = 5
     }
 }
 
@@ -97,6 +100,8 @@ class AndroidChapterArtQueueScheduler(
                     .setRequiredNetworkType(NetworkType.CONNECTED)
                     .build()
             )
+            // Process a small batch per run; WorkManager retries the chain while tasks remain.
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .build()
 
         WorkManager.getInstance(context).enqueueUniqueWork(
