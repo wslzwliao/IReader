@@ -166,6 +166,15 @@ class SettingScreenSpec {
                     onClick = { navController.navigate(NavigationRoutes.characterArtSettings) }
                 ))
 
+                add(SearchableSettingItem(
+                    id = "character_profiles",
+                    title = "角色档案",
+                    description = "查看、编辑、锁定和合并小说角色档案",
+                    icon = Icons.Default.Settings,
+                    section = "AI 配图",
+                    onClick = { navController.navigate(NavigationRoutes.characterProfiles) }
+                ))
+
                 // Reading Experience
                 add(SearchableSettingItem(
                     id = "reader",
