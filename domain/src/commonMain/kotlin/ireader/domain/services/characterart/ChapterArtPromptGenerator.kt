@@ -179,10 +179,10 @@ $cleanSelection
         }.orEmpty()
         val customSystem = compiledMessages
             .filter { it.role == PromptTemplateRole.SYSTEM }
-            .joinToString("\\n") { it.content }
+            .joinToString("\n") { it.content }
         val customUser = compiledMessages
             .filter { it.role != PromptTemplateRole.SYSTEM }
-            .joinToString("\\n") { it.content }
+            .joinToString("\n") { it.content }
         val finalSystemPrompt = customSystem.ifBlank { systemPrompt }
         val finalUserPrompt = customUser.ifBlank { userPrompt }
 
