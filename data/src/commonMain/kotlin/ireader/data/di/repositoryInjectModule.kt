@@ -131,7 +131,7 @@ val repositoryInjectModule = module {
             settings = ireader.domain.services.characterart.CharacterArtSettingsRepository(get()),
             imageGenerator = get(),
             imageStore = ireader.domain.services.characterart.FileSystemChapterArtImageStore(get()),
-            clock = { ireader.domain.utils.extensions.currentTimeToLong() }
+            clock = { ireader.core.time.currentTimeMillis() }
         )
     }
 
