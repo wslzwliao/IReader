@@ -45,13 +45,19 @@ object ChapterArtTaskQueueManager {
     fun enqueue(
         queue: ChapterArtTaskQueue,
         incoming: List<ChapterArtTask>,
-        retryFailed: Boolean = false
+        retryFailed: Boolean = false,
+        forceRegenerate: Boolean = false
     ): ChapterArtTaskQueue {
         val tasks = queue.tasks.toMutableList()
-        incoming.forEach { task ->
+        incoming.distinctBy { it.uniqueKey }.forEach { task ->
             val index = tasks.indexOfFirst { it.uniqueKey == task.uniqueKey }
             if (index < 0) {
                 tasks += task
+            } else if (forceRegenerate && tasks[index].status in setOf(
+                ChapterArtTaskStatus.SUCCEEDED,
+                ChapterArtTaskStatus.CANCELLED
+            )) {
+                tasks[index] = task.copy(status = ChapterArtTaskStatus.PENDING, attempts = 0, error = "")
             } else if (retryFailed && tasks[index].status == ChapterArtTaskStatus.FAILED) {
                 tasks[index] = tasks[index].copy(
                     status = ChapterArtTaskStatus.PENDING,
