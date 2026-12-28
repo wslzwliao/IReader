@@ -41,6 +41,8 @@ class ChapterArtWorkManagerWorker(
         val apiKey = when (provider) {
             ImageProvider.GEMINI -> preferences.geminiApiKey().get()
             ImageProvider.POLLINATIONS -> preferences.pollinationsApiKey().get()
+            ImageProvider.HUGGING_FACE -> preferences.huggingFaceApiKey().get()
+            ImageProvider.STABILITY_AI -> preferences.stabilityAiApiKey().get()
             ImageProvider.QWEN_FAST -> ""
         }
         if (provider.requiresApiKey && apiKey.isBlank()) {
