@@ -903,7 +903,7 @@ class ReaderScreenViewModel(
                     characters = characterProfiles,
                     bookId = bookId,
                     windowRadius = paragraphs.size.coerceAtLeast(1),
-                    config = NovelSceneSelectionConfig(preferFemaleCharacters = false),
+                    config = NovelSceneSelectionConfig(preferFemaleCharacters = true),
                     lexicon = lexicon
                 )
                 val matchedCharacters = selectedScene?.matchedCharacters
