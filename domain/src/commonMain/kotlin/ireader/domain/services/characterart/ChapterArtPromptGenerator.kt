@@ -108,13 +108,6 @@ Generate an image prompt based on this chapter.
             Result.failure(e)
         }
     }
-}
-
-enum class PromptFocus {
-    AUTO,
-    CHARACTER,
-    SCENE,
-    SETTING
     /**
      * Generate a scene-focused prompt with character cards and continuity memory.
      * The response parser accepts both yuedu's JSON format and legacy plain text prompts.
@@ -138,7 +131,7 @@ enum class PromptFocus {
             PromptFocus.SETTING -> "优先表现地点、空间结构、天气和光线。"
             PromptFocus.AUTO -> "选择最有画面感且信息明确的主体与瞬间。"
         }
-        val characterText = matchedCharacters.joinToString("\\n") { character ->
+        val characterText = matchedCharacters.joinToString("\n") { character ->
             "- ${character.name}（别名：${character.aliases.joinToString("、")}）：${character.appearance}"
         }.ifBlank { "（没有匹配到已有角色卡，请只依据正文描写）" }
 
@@ -191,6 +184,13 @@ $cleanSelection
     }
 
 }
+
+enum class PromptFocus {
+    AUTO,
+    CHARACTER,
+    SCENE,
+    SETTING
+
 
 data class GeneratedPromptResult(
     val imagePrompt: String,
