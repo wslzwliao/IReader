@@ -25,9 +25,10 @@ import ireader.presentation.ui.core.theme.LocalLocalizeHelper
 @Composable
 fun ParagraphTranslationMenu(
     selectedText: String,
-    onTranslate: () -> Unit,
+    onTranslate: (() -> Unit)?,
     onCopy: () -> Unit,
     onDismiss: () -> Unit,
+    onGenerateArt: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val localizeHelper = requireNotNull(LocalLocalizeHelper.current) { "LocalLocalizeHelper not provided" }
@@ -36,25 +37,27 @@ fun ParagraphTranslationMenu(
         onDismissRequest = onDismiss,
         modifier = modifier
     ) {
-        DropdownMenuItem(
-            text = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Translate,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(localizeHelper.localize(Res.string.translate_action))
+        if (onTranslate != null) {
+            DropdownMenuItem(
+                text = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Translate,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(localizeHelper.localize(Res.string.translate_action))
+                    }
+                },
+                onClick = {
+                    onTranslate()
+                    onDismiss()
                 }
-            },
-            onClick = {
-                onTranslate()
-                onDismiss()
-            }
-        )
+            )
+        }
         
         DropdownMenuItem(
             text = {
@@ -75,6 +78,16 @@ fun ParagraphTranslationMenu(
                 onDismiss()
             }
         )
+
+        if (onGenerateArt != null) {
+            DropdownMenuItem(
+                text = { Text("生成配图") },
+                onClick = {
+                    onGenerateArt()
+                    onDismiss()
+                }
+            )
+        }
     }
 }
 

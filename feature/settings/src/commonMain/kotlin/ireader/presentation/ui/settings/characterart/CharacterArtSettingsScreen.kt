@@ -12,13 +12,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,11 +32,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ireader.domain.preferences.prefs.ReaderPreferences
 import ireader.domain.services.characterart.CharacterArtSettingsRepository
+import ireader.domain.services.characterart.CharacterArtImageGenerator
+import ireader.domain.services.characterart.ImageModel
+import ireader.domain.services.characterart.ImageProvider
 import ireader.domain.services.characterart.PromptPresetLibrary
 import ireader.domain.services.characterart.SceneScoringProfile
 import ireader.domain.services.characterart.VisualSceneLexicon
 import ireader.presentation.ui.component.IScaffold
 import ireader.presentation.ui.component.components.TitleToolbar
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
@@ -41,7 +50,52 @@ import org.koin.compose.koinInject
 @Composable
 fun CharacterArtSettingsScreen(onBack: () -> Unit) {
     val preferences: ReaderPreferences = koinInject()
+    val imageGenerator: CharacterArtImageGenerator = koinInject()
+    val scope = rememberCoroutineScope()
     val repository = remember(preferences) { CharacterArtSettingsRepository(preferences) }
+    val initialProviderName = preferences.characterArtImageProvider().get()
+    val legacyModel = preferences.characterArtImageModel().get()
+    var providerName by remember { mutableStateOf(initialProviderName) }
+    val provider = ImageProvider.entries.firstOrNull { it.name == providerName } ?: ImageProvider.QWEN_FAST
+    var providerMenu by remember { mutableStateOf(false) }
+    var apiKey by remember(provider) {
+        mutableStateOf(
+            when (provider) {
+                ImageProvider.GEMINI -> preferences.geminiApiKey().get()
+                ImageProvider.POLLINATIONS -> preferences.pollinationsApiKey().get()
+                ImageProvider.HUGGING_FACE -> preferences.huggingFaceApiKey().get()
+                ImageProvider.STABILITY_AI -> preferences.stabilityAiApiKey().get()
+                ImageProvider.QWEN_FAST -> ""
+            }
+        )
+    }
+    var models by remember(provider) { mutableStateOf(emptyList<ImageModel>()) }
+    var selectedModel by remember(provider) {
+        mutableStateOf(
+            preferences.characterArtImageModel(provider.name).get().ifBlank {
+                if (provider.name == initialProviderName) legacyModel else ""
+            }
+        )
+    }
+    var modelMenu by remember { mutableStateOf(false) }
+    var loadingModels by remember { mutableStateOf(false) }
+    var modelMessage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(provider) {
+        if (
+            provider.name == initialProviderName &&
+            preferences.characterArtImageModel(provider.name).get().isBlank() &&
+            legacyModel.isNotBlank()
+        ) {
+            preferences.characterArtImageModel(provider.name).set(legacyModel)
+        }
+    }
+    var autoAnalysisEnabled by remember { mutableStateOf(preferences.characterArtAutoAnalysisEnabled().get()) }
+    var autoEnqueueEnabled by remember { mutableStateOf(preferences.characterArtAutoGenerationEnabled().get()) }
+    var pageIntervalEnabled by remember { mutableStateOf(preferences.characterArtPageIntervalEnabled().get()) }
+    var pageInterval by remember { mutableStateOf(preferences.characterArtPageInterval().get().coerceIn(3, 30)) }
+    var maxAutoTasksPerChapter by remember {
+        mutableStateOf(preferences.characterArtAutoGenerationCount().get().coerceIn(1, 10))
+    }
     var lexicon by remember { mutableStateOf(repository.loadVisualSceneLexicon()) }
     var library by remember { mutableStateOf(repository.loadPromptPresetLibrary()) }
 
@@ -68,6 +122,173 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
                 .padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Text("图片生成服务", style = MaterialTheme.typography.titleLarge)
+            Text("在这里统一配置服务商、API Key 和图片模型；任务队列会使用同一份配置。", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { providerMenu = true }) {
+                Text("${provider.displayName} ▾")
+            }
+            DropdownMenu(expanded = providerMenu, onDismissRequest = { providerMenu = false }) {
+                ImageProvider.entries.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option.displayName) },
+                        onClick = {
+                            providerName = option.name
+                            preferences.characterArtImageProvider().set(option.name)
+                            providerMenu = false
+                        }
+                    )
+                }
+            }
+            if (provider.requiresApiKey) {
+                OutlinedTextField(
+                    value = apiKey,
+                    onValueChange = {
+                        apiKey = it
+                        when (provider) {
+                            ImageProvider.GEMINI -> preferences.geminiApiKey().set(it)
+                            ImageProvider.POLLINATIONS -> preferences.pollinationsApiKey().set(it)
+                            ImageProvider.HUGGING_FACE -> preferences.huggingFaceApiKey().set(it)
+                            ImageProvider.STABILITY_AI -> preferences.stabilityAiApiKey().set(it)
+                            ImageProvider.QWEN_FAST -> Unit
+                        }
+                    },
+                    label = { Text("API Key") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+            } else {
+                Text(provider.description, style = MaterialTheme.typography.bodySmall)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    enabled = !loadingModels && (!provider.requiresApiKey || apiKey.isNotBlank()),
+                    onClick = {
+                        scope.launch {
+                            loadingModels = true
+                            modelMessage = null
+                            imageGenerator.getModelsForProvider(provider, apiKey).fold(
+                                onSuccess = { available ->
+                                    models = available
+                                    if (selectedModel.isBlank() && available.isNotEmpty()) {
+                                        selectedModel = available.first().id
+                                        preferences.characterArtImageModel(provider.name).set(selectedModel)
+                                        preferences.characterArtImageModel().set(selectedModel)
+                                    }
+                                    modelMessage = if (available.isEmpty()) "服务商没有返回可用模型" else "已获取 ${available.size} 个模型"
+                                },
+                                onFailure = { error ->
+                                    modelMessage = error.message ?: "获取模型失败"
+                                }
+                            )
+                            loadingModels = false
+                        }
+                    }
+                ) { Text(if (loadingModels) "正在获取…" else "获取可用模型") }
+                if (models.isNotEmpty()) {
+                    OutlinedButton(onClick = { modelMenu = true }) {
+                        Text(if (selectedModel.isBlank()) "选择模型" else selectedModel)
+                    }
+                    DropdownMenu(expanded = modelMenu, onDismissRequest = { modelMenu = false }) {
+                        models.forEach { model ->
+                            DropdownMenuItem(
+                                text = { Text(model.displayName) },
+                                onClick = {
+                                    selectedModel = model.id
+                                    preferences.characterArtImageModel(provider.name).set(model.id)
+                                    preferences.characterArtImageModel().set(model.id)
+                                    modelMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = selectedModel,
+                onValueChange = {
+                    selectedModel = it
+                    preferences.characterArtImageModel(provider.name).set(it)
+                    preferences.characterArtImageModel().set(it)
+                },
+                label = { Text("模型 ID（可手动填写）") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            modelMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+
+            Spacer(Modifier.height(8.dp))
+            Text("触发方式", style = MaterialTheme.typography.titleLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("进入新章节时自动分析")
+                    Text("自动分析场景并生成提示词，默认由你确认是否生图。", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = autoAnalysisEnabled,
+                    onCheckedChange = {
+                        autoAnalysisEnabled = it
+                        preferences.characterArtAutoAnalysisEnabled().set(it)
+                    }
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("自动触发后直接加入队列")
+                    Text("关闭时会先展示提示词，等待你确认。", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = autoEnqueueEnabled,
+                    onCheckedChange = {
+                        autoEnqueueEnabled = it
+                        preferences.characterArtAutoGenerationEnabled().set(it)
+                    }
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("翻页间隔触发")
+                    Text("阅读过程中按正文段落间隔寻找下一个配图场景。", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = pageIntervalEnabled,
+                    onCheckedChange = {
+                        pageIntervalEnabled = it
+                        preferences.characterArtPageIntervalEnabled().set(it)
+                    }
+                )
+            }
+            if (pageIntervalEnabled) {
+                Text("触发间隔：$pageInterval 个正文段落")
+                Slider(
+                    value = pageInterval.toFloat(),
+                    onValueChange = {
+                        pageInterval = it.toInt().coerceIn(3, 30)
+                        preferences.characterArtPageInterval().set(pageInterval)
+                    },
+                    valueRange = 3f..30f,
+                    steps = 26
+                )
+                Text("每章自动配图上限：$maxAutoTasksPerChapter 项")
+                Slider(
+                    value = maxAutoTasksPerChapter.toFloat(),
+                    onValueChange = {
+                        maxAutoTasksPerChapter = it.toInt().coerceIn(1, 10)
+                        preferences.characterArtAutoGenerationCount().set(maxAutoTasksPerChapter)
+                    },
+                    valueRange = 1f..10f,
+                    steps = 8
+                )
+            }
+
             Text("场景筛选词库", style = MaterialTheme.typography.titleLarge)
             Text("调整场景评分规则。修改会立即保存，并用于后续章节场景提取。", style = MaterialTheme.typography.bodySmall)
 

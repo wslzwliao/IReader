@@ -11,6 +11,8 @@ import kotlinx.serialization.json.Json
  * - Gemini (Google) - Requires API key, high quality
  * - Pollinations.ai - Requires API key (free tier available)
  * - Qwen Fast - FREE, no API key, fast generation (~15 seconds)
+ * - Hugging Face - hosted Stable Diffusion models
+ * - Stability AI - Stable Image generation API
  */
 class UnifiedImageGenerator(
     private val httpClient: HttpClient
@@ -18,6 +20,8 @@ class UnifiedImageGenerator(
     private val geminiGenerator by lazy { GeminiImageGenerator(httpClient) }
     private val pollinationsGenerator by lazy { PollinationsImageGenerator(httpClient) }
     private val qwenFastGenerator by lazy { QwenFastImageGenerator(httpClient) }
+    private val huggingFaceGenerator by lazy { HuggingFaceImageGenerator(httpClient) }
+    private val stabilityAiGenerator by lazy { StabilityAiImageGenerator(httpClient) }
     
     /**
      * Get all available providers
@@ -32,6 +36,8 @@ class UnifiedImageGenerator(
             ImageProvider.GEMINI -> geminiGenerator.fetchAvailableModels(apiKey)
             ImageProvider.POLLINATIONS -> pollinationsGenerator.getAvailableModels(apiKey)
             ImageProvider.QWEN_FAST -> qwenFastGenerator.getAvailableModels(apiKey)
+            ImageProvider.HUGGING_FACE -> huggingFaceGenerator.getAvailableModels(apiKey)
+            ImageProvider.STABILITY_AI -> stabilityAiGenerator.getAvailableModels(apiKey)
         }
     }
     
@@ -58,6 +64,26 @@ class UnifiedImageGenerator(
             }
             ImageProvider.QWEN_FAST -> {
                 qwenFastGenerator.generateImage(apiKey, prompt, characterName, bookTitle, style)
+            }
+            ImageProvider.HUGGING_FACE -> {
+                huggingFaceGenerator.generateWithModel(
+                    apiKey,
+                    prompt,
+                    characterName,
+                    bookTitle,
+                    style,
+                    modelId ?: "stabilityai/stable-diffusion-xl-base-1.0"
+                )
+            }
+            ImageProvider.STABILITY_AI -> {
+                stabilityAiGenerator.generateWithModel(
+                    apiKey,
+                    prompt,
+                    characterName,
+                    bookTitle,
+                    style,
+                    modelId ?: "core"
+                )
             }
         }
     }

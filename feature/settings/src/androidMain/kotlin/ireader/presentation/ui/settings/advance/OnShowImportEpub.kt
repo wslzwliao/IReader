@@ -39,10 +39,10 @@ actual fun OnShowImportEpub(show:Boolean, onFileSelected: suspend (List<Uri>) ->
     }
     LaunchedEffect(show) {
         if(show) {
-            val mimeTypes = arrayOf("application/epub+zip")
+            val mimeTypes = arrayOf("application/epub+zip", "text/plain")
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("application/epub+zip")
+                .setType("*/*")
                 .putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes)
                 .addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

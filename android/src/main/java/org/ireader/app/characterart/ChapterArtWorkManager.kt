@@ -41,6 +41,8 @@ class ChapterArtWorkManagerWorker(
         val apiKey = when (provider) {
             ImageProvider.GEMINI -> preferences.geminiApiKey().get()
             ImageProvider.POLLINATIONS -> preferences.pollinationsApiKey().get()
+            ImageProvider.HUGGING_FACE -> preferences.huggingFaceApiKey().get()
+            ImageProvider.STABILITY_AI -> preferences.stabilityAiApiKey().get()
             ImageProvider.QWEN_FAST -> ""
         }
         if (provider.requiresApiKey && apiKey.isBlank()) {
@@ -50,7 +52,12 @@ class ChapterArtWorkManagerWorker(
         }
 
         try {
-            val summary = queueWorker.runPending(provider, apiKey, maxTasks = MAX_TASKS_PER_RUN)
+            val summary = queueWorker.runPending(
+                provider = provider,
+                apiKey = apiKey,
+                defaultModelId = preferences.characterArtImageModel(provider.name).get().ifBlank { null },
+                maxTasks = MAX_TASKS_PER_RUN
+            )
             if (summary.remaining > 0 && !isStopped) {
                 // Continue with a fresh work request instead of consuming WorkManager's
                 // finite retry budget for normal queue pagination.

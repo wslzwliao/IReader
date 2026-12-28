@@ -467,6 +467,18 @@ internal fun PagedReaderContent(
             }
         }
 
+        val currentContentIndexForArt = contentPages
+            .getOrNull(currentContentPageIndex - 1)
+            ?.firstOrNull()
+            ?.originalIndex
+            ?: 0
+
+        LaunchedEffect(currentContentIndexForArt, restoredChapterId, currentChapterId) {
+            if (restoredChapterId == currentChapterId) {
+                vm.onReaderPageChanged(currentContentIndexForArt)
+            }
+        }
+
         LaunchedEffect(currentContentPageIndex, totalContentPages, restoredChapterId, currentChapterId) {
             vm.updatePagedPageInfo(currentContentPageIndex, totalContentPages)
             if (totalContentPages > 0 && !vm.isLoading) {
@@ -813,6 +825,9 @@ private fun PagedParagraphView(
                     paragraphTranslationEnabled = preferences.paragraphTranslationEnabled,
                     onTranslateRequest = { selectedText ->
                         vm.showParagraphTranslation(selectedText)
+                    },
+                    onGenerateArt = { selectedText ->
+                        vm.showChapterArtDialogForSelection(selectedText, item.originalIndex)
                     }
                 )
             }

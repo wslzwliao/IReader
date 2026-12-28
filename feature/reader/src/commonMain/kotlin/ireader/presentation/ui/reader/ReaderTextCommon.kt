@@ -210,6 +210,7 @@ internal fun MainText(
     preferences: ReaderTextPreferencesState,
     translatedText: String? = null,
     onTranslateRequest: (String) -> Unit = {},
+    onGenerateArt: ((String) -> Unit)? = null,
 ) {
     val localizeHelper = requireNotNull(LocalLocalizeHelper.current) { "LocalLocalizeHelper not provided" }
     val context = LocalPlatformContext.current
@@ -225,6 +226,7 @@ internal fun MainText(
                     preferences = preferences,
                     translatedText = translatedText,
                     onTranslateRequest = onTranslateRequest,
+                    onGenerateArt = onGenerateArt,
                 )
             }
             is ImageUrl -> {
@@ -275,6 +277,9 @@ internal fun MainText(
             translatedText = translatedText,
             onTranslateRequest = { selectedText ->
                 vm.showParagraphTranslation(selectedText)
+            },
+            onGenerateArt = { selectedText ->
+                vm.showChapterArtDialogForSelection(selectedText, index)
             }
         )
 
@@ -310,6 +315,7 @@ internal fun StyleTextOptimized(
     preferences: ReaderTextPreferencesState,
     translatedText: String? = null,
     onTranslateRequest: (String) -> Unit = {},
+    onGenerateArt: ((String) -> Unit)? = null,
 ) {
     val originalText = remember(
         page.text,
@@ -418,7 +424,8 @@ internal fun StyleTextOptimized(
             fontWeight = FontWeight(styleParams.fontWeight),
             selectable = preferences.selectable,
             paragraphTranslationEnabled = preferences.paragraphTranslationEnabled,
-            onTranslateRequest = onTranslateRequest
+            onTranslateRequest = onTranslateRequest,
+            onGenerateArt = onGenerateArt
         )
     }
 }

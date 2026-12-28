@@ -345,6 +345,22 @@ Visit.*for more chapters"""
         return preferenceStore.getString("pollinations_api_key", "")
     }
 
+    /** Selected provider for chapter illustrations. */
+    fun characterArtImageProvider(): Preference<String> {
+        return preferenceStore.getString("character_art_image_provider", "QWEN_FAST")
+    }
+
+    /** Selected image model for the configured illustration provider. */
+    fun characterArtImageModel(): Preference<String> {
+        return preferenceStore.getString("character_art_image_model", "")
+    }
+
+    /** Provider-specific model selection so switching services does not overwrite another model. */
+    fun characterArtImageModel(provider: String): Preference<String> {
+        val providerKey = provider.lowercase().replace(Regex("[^a-z0-9]+"), "_")
+        return preferenceStore.getString("character_art_image_model_" + providerKey, "")
+    }
+
     /** Serialized AI illustration scene lexicon, shared by reader and settings screens. */
     fun characterArtVisualLexicon(): Preference<String> {
         return preferenceStore.getString("character_art_visual_lexicon_v1", "")
@@ -370,6 +386,28 @@ Visit.*for more chapters"""
 
     fun characterArtAutoGenerationCount(): Preference<Int> {
         return preferenceStore.getInt("character_art_auto_generation_count", 3)
+    }
+
+    /** Analyze a chapter automatically when the reader enters it; image generation still requires confirmation by default. */
+    fun characterArtAutoAnalysisEnabled(): Preference<Boolean> {
+        return preferenceStore.getBoolean("character_art_auto_analysis_enabled", true)
+    }
+
+    /** Automatically enqueue prompts produced by automatic chapter/interval triggers. */
+    fun characterArtPageIntervalEnabled(): Preference<Boolean> {
+        return preferenceStore.getBoolean("character_art_page_interval_enabled", false)
+    }
+
+    fun characterArtPageInterval(): Preference<Int> {
+        return preferenceStore.getInt("character_art_page_interval", 10)
+    }
+
+    fun characterArtLastAutoAnalyzedChapter(): Preference<String> {
+        return preferenceStore.getString("character_art_last_auto_analyzed_chapter", "")
+    }
+
+    fun characterArtLastAutoIntervalTrigger(): Preference<String> {
+        return preferenceStore.getString("character_art_last_auto_interval_trigger", "")
     }
     
     fun openRouterApiKey(): Preference<String> {

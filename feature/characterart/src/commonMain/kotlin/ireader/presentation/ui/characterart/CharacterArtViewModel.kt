@@ -54,7 +54,9 @@ data class CharacterArtScreenState(
     val generationError: String? = null,
     // API keys for different providers
     val geminiApiKey: String = "",
-    val pollinationsApiKey: String = ""
+    val pollinationsApiKey: String = "",
+    val huggingFaceApiKey: String = "",
+    val stabilityAiApiKey: String = ""
 )
 
 /**
@@ -101,11 +103,15 @@ class CharacterArtViewModel(
     private fun loadSavedApiKeys() {
         val savedGeminiKey = readerPreferences?.geminiApiKey()?.get() ?: ""
         val savedPollinationsKey = readerPreferences?.pollinationsApiKey()?.get() ?: ""
-        _state.update { 
+        val savedHuggingFaceKey = readerPreferences?.huggingFaceApiKey()?.get() ?: ""
+        val savedStabilityAiKey = readerPreferences?.stabilityAiApiKey()?.get() ?: ""
+        _state.update {
             it.copy(
                 geminiApiKey = savedGeminiKey,
-                pollinationsApiKey = savedPollinationsKey
-            ) 
+                pollinationsApiKey = savedPollinationsKey,
+                huggingFaceApiKey = savedHuggingFaceKey,
+                stabilityAiApiKey = savedStabilityAiKey
+            )
         }
     }
     
@@ -518,15 +524,40 @@ class CharacterArtViewModel(
     }
     
     /**
+     * Set the Hugging Face API key and fetch available models when selected.
+     */
+    fun setHuggingFaceApiKey(apiKey: String) {
+        _state.update { it.copy(huggingFaceApiKey = apiKey) }
+        readerPreferences?.huggingFaceApiKey()?.set(apiKey)
+        if (apiKey.isNotBlank() && _state.value.selectedProvider == ImageProvider.HUGGING_FACE) {
+            loadModelsForCurrentProvider()
+        }
+    }
+
+    /**
+     * Set the Stability AI API key and fetch available models when selected.
+     */
+    fun setStabilityAiApiKey(apiKey: String) {
+        _state.update { it.copy(stabilityAiApiKey = apiKey) }
+        readerPreferences?.stabilityAiApiKey()?.set(apiKey)
+        if (apiKey.isNotBlank() && _state.value.selectedProvider == ImageProvider.STABILITY_AI) {
+            loadModelsForCurrentProvider()
+        }
+    }
+
+    /**
      * Fetch available image generation models from Gemini API
      */
-    fun fetchAvailableModels(apiKey: String) {
+    fun fetchAvailableModels(
+        apiKey: String,
+        provider: ImageProvider = _state.value.selectedProvider
+    ) {
         val generator = unifiedImageGenerator ?: return
-        
+
         scope.launch {
             _state.update { it.copy(isLoadingModels = true) }
-            
-            generator.getModelsForProvider(ImageProvider.GEMINI, apiKey)
+
+            generator.getModelsForProvider(provider, apiKey)
                 .onSuccess { models ->
                     _state.update { state ->
                         state.copy(
@@ -575,6 +606,8 @@ class CharacterArtViewModel(
             val apiKey = when (currentState.selectedProvider) {
                 ImageProvider.GEMINI -> currentState.geminiApiKey
                 ImageProvider.POLLINATIONS -> currentState.pollinationsApiKey
+                ImageProvider.HUGGING_FACE -> currentState.huggingFaceApiKey
+                ImageProvider.STABILITY_AI -> currentState.stabilityAiApiKey
                 ImageProvider.QWEN_FAST -> "" // No API key needed for Qwen Fast
             }
             
@@ -620,6 +653,8 @@ class CharacterArtViewModel(
         val apiKey = when (provider) {
             ImageProvider.GEMINI -> currentState.geminiApiKey
             ImageProvider.POLLINATIONS -> currentState.pollinationsApiKey
+            ImageProvider.HUGGING_FACE -> currentState.huggingFaceApiKey
+            ImageProvider.STABILITY_AI -> currentState.stabilityAiApiKey
             ImageProvider.QWEN_FAST -> "" // No API key needed for Qwen Fast
         }
         

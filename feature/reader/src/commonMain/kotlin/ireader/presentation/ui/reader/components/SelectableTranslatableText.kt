@@ -4,7 +4,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,13 +12,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import ireader.presentation.ui.core.ui.rememberClipboardCopy
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -37,7 +39,8 @@ fun SelectableTranslatableText(
     selectable: Boolean = true,
     paragraphTranslationEnabled: Boolean = false,
     onTextSelected: (String) -> Unit = {},
-    onTranslateRequest: (String) -> Unit = {}
+    onTranslateRequest: (String) -> Unit = {},
+    onGenerateArt: ((String) -> Unit)? = null
 ) {
     val copyToClipboard = rememberClipboardCopy()
     var showContextMenu by remember { mutableStateOf(false) }
@@ -47,43 +50,36 @@ fun SelectableTranslatableText(
     
     Box(modifier = modifier) {
         if (selectable) {
-            SelectionContainer {
-                Text(
-                    text = text,
+            var fieldValue by remember(text) { mutableStateOf(TextFieldValue(text)) }
+            BasicTextField(
+                value = fieldValue,
+                onValueChange = { updated ->
+                    fieldValue = updated
+                    val range = updated.selection
+                    if (!range.collapsed) {
+                        val start = range.min.coerceIn(0, text.length)
+                        val end = range.max.coerceIn(start, text.length)
+                        val rangeText = text.substring(start, end).trim()
+                        if (rangeText.isNotBlank()) {
+                            selectedText = rangeText
+                            showContextMenu = true
+                            onTextSelected(rangeText)
+                        }
+                    }
+                },
+                readOnly = true,
+                textStyle = TextStyle(
                     fontSize = fontSize,
                     fontFamily = fontFamily,
-                    textAlign = textAlign,
+                    textAlign = textAlign ?: TextAlign.Start,
                     color = color,
                     lineHeight = lineHeight,
                     letterSpacing = letterSpacing,
-                    fontWeight = fontWeight,
-                    onTextLayout = { textLayoutResult = it },
-                    modifier = Modifier.pointerInput(Unit) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            val longPressTimeout = withTimeoutOrNull(500L) {
-                                waitForUpOrCancellation()
-                            }
-                            
-                            if (longPressTimeout == null) {
-                                // Long press detected - consume the event
-                                down.consume()
-                                val offset = down.position
-                                textLayoutResult?.let { layout ->
-                                    val position = layout.getOffsetForPosition(offset)
-                                    val paragraphText = extractParagraphAtPosition(text, position)
-                                    if (paragraphText.isNotBlank()) {
-                                        selectedText = paragraphText
-                                        menuPosition = offset
-                                        showContextMenu = true
-                                    }
-                                }
-                            }
-                            // If it's a tap (released before timeout), do nothing - let it pass through
-                        }
-                    }
-                )
-            }
+                    fontWeight = fontWeight
+                ),
+                cursorBrush = SolidColor(Color.Transparent),
+                modifier = Modifier.fillMaxWidth()
+            )
         } else {
             Text(
                 text = text,
@@ -122,15 +118,16 @@ fun SelectableTranslatableText(
             )
         }
         
-        if (paragraphTranslationEnabled && showContextMenu && selectedText.isNotBlank()) {
+        if ((paragraphTranslationEnabled || onGenerateArt != null) && showContextMenu && selectedText.isNotBlank()) {
             ParagraphTranslationMenu(
                 selectedText = selectedText,
-                onTranslate = {
-                    onTranslateRequest(selectedText)
-                },
+                onTranslate = if (paragraphTranslationEnabled) {
+                    { onTranslateRequest(selectedText) }
+                } else null,
                 onCopy = {
                     copyToClipboard(selectedText)
                 },
+                onGenerateArt = onGenerateArt?.let { callback -> { callback(selectedText) } },
                 onDismiss = {
                     showContextMenu = false
                     selectedText = ""

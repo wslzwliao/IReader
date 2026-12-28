@@ -135,6 +135,20 @@ enum class AIProviderOption(
         description = "High quality image generation",
         apiKeyUrl = "https://aistudio.google.com/apikey",
         isVisible = false // Hidden from UI for now
+    ),
+    HUGGING_FACE(
+        displayName = "Hugging Face",
+        emoji = "🤗",
+        requiresApiKey = true,
+        description = "Hosted open image models",
+        apiKeyUrl = "https://huggingface.co/settings/tokens"
+    ),
+    STABILITY_AI(
+        displayName = "Stability AI",
+        emoji = "🎨",
+        requiresApiKey = true,
+        description = "Stable Diffusion image generation",
+        apiKeyUrl = "https://platform.stability.ai/account/keys"
     )
 }
 
@@ -774,6 +788,8 @@ internal fun MultiProviderApiKeyDialog(
                         Text(when (provider) {
                             AIProviderOption.GEMINI -> "AIza..."
                             AIProviderOption.POLLINATIONS -> "pk_..."
+                            AIProviderOption.HUGGING_FACE -> "hf_..."
+                            AIProviderOption.STABILITY_AI -> "sk-..."
                             AIProviderOption.QWEN_FAST -> "No API key needed"
                         })
                     },

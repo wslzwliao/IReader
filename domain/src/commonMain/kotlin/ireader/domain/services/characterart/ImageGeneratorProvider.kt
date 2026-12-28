@@ -73,7 +73,19 @@ enum class ImageProvider(
         displayName = "Pollinations.ai",
         emoji = "🌸",
         requiresApiKey = true,
-        description = "Paid - API key required (free tier available)"
+        description = "API key required; multiple hosted image models"
+    ),
+    HUGGING_FACE(
+        displayName = "Hugging Face",
+        emoji = "🤗",
+        requiresApiKey = true,
+        description = "Hosted Stable Diffusion models"
+    ),
+    STABILITY_AI(
+        displayName = "Stability AI",
+        emoji = "🎨",
+        requiresApiKey = true,
+        description = "Stable Image and Stable Diffusion models"
     )
 }
 

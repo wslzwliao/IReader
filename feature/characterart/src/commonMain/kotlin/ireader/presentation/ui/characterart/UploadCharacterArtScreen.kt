@@ -146,8 +146,12 @@ fun UploadCharacterArtScreen(
     // API keys for different providers
     onGeminiApiKeyChanged: (String) -> Unit = {},
     onPollinationsApiKeyChanged: (String) -> Unit = {},
+    onHuggingFaceApiKeyChanged: (String) -> Unit = {},
+    onStabilityAiApiKeyChanged: (String) -> Unit = {},
     initialGeminiApiKey: String = "",
     initialPollinationsApiKey: String = "",
+    initialHuggingFaceApiKey: String = "",
+    initialStabilityAiApiKey: String = "",
     // Prefilled values from chapter art generation
     prefilledBookTitle: String = "",
     prefilledChapterTitle: String = "",
@@ -173,6 +177,8 @@ fun UploadCharacterArtScreen(
     var currentProvider by remember(selectedProvider) { mutableStateOf(selectedProvider) }
     var geminiApiKey by remember(initialGeminiApiKey) { mutableStateOf(initialGeminiApiKey) }
     var pollinationsApiKey by remember(initialPollinationsApiKey) { mutableStateOf(initialPollinationsApiKey) }
+    var huggingFaceApiKey by remember(initialHuggingFaceApiKey) { mutableStateOf(initialHuggingFaceApiKey) }
+    var stabilityAiApiKey by remember(initialStabilityAiApiKey) { mutableStateOf(initialStabilityAiApiKey) }
     var generationPrompt by remember { mutableStateOf("") }
     var selectedStyle by remember { mutableStateOf("digital art") }
     var showApiKeyDialog by remember { mutableStateOf(false) }
@@ -191,6 +197,8 @@ fun UploadCharacterArtScreen(
     val currentApiKey = when (currentProvider) {
         AIProviderOption.GEMINI -> geminiApiKey
         AIProviderOption.POLLINATIONS -> pollinationsApiKey
+        AIProviderOption.HUGGING_FACE -> huggingFaceApiKey
+        AIProviderOption.STABILITY_AI -> stabilityAiApiKey
         AIProviderOption.QWEN_FAST -> "" // No API key needed
     }
     
@@ -209,6 +217,14 @@ fun UploadCharacterArtScreen(
                     AIProviderOption.POLLINATIONS -> {
                         pollinationsApiKey = key
                         onPollinationsApiKeyChanged(key)
+                    }
+                    AIProviderOption.HUGGING_FACE -> {
+                        huggingFaceApiKey = key
+                        onHuggingFaceApiKeyChanged(key)
+                    }
+                    AIProviderOption.STABILITY_AI -> {
+                        stabilityAiApiKey = key
+                        onStabilityAiApiKeyChanged(key)
                     }
                     AIProviderOption.QWEN_FAST -> {
                         // No API key needed for Qwen Fast
@@ -316,6 +332,8 @@ fun UploadCharacterArtScreen(
                                         onFetchModels(provider, when (provider) {
                                             AIProviderOption.GEMINI -> geminiApiKey
                                             AIProviderOption.POLLINATIONS -> pollinationsApiKey
+                                            AIProviderOption.HUGGING_FACE -> huggingFaceApiKey
+                                            AIProviderOption.STABILITY_AI -> stabilityAiApiKey
                                             AIProviderOption.QWEN_FAST -> ""
                                         })
                                         showProviderSelector = false
