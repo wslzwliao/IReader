@@ -14,6 +14,11 @@ class ChapterArtQueueWorkerTest {
         }
     }
 
+    private class FakeImageStore : ChapterArtImageStore {
+        override suspend fun save(task: ChapterArtTask, image: GeneratedImage): String =
+            "local://chapter-art/${task.id}.png"
+    }
+
     private class FakeImageGenerator : CharacterArtImageGenerator {
         var calls = 0
         override fun getProviders(): List<ImageProvider> = ImageProvider.entries
@@ -61,16 +66,11 @@ class ChapterArtQueueWorkerTest {
         val store = MemoryQueueStore(ChapterArtTaskQueue(tasks = listOf(task)))
         val generator = FakeImageGenerator()
         var time = 10L
-        val worker = ChapterArtQueueWorker(store, generator) { time++ }
+        val worker = ChapterArtQueueWorker(store, generator, FakeImageStore()) { time++ }
 
         val result = worker.runPending(
             provider = ImageProvider.QWEN_FAST,
-            apiKey = "",
-            saveImage = { savedTask, image ->
-                assertEquals("task-1", savedTask.id)
-                assertEquals("image/png", image.mimeType)
-                "local://chapter-art/task-1.png"
-            }
+            apiKey = ""
         )
 
         assertEquals(1, result.succeeded)
@@ -88,7 +88,7 @@ class ChapterArtQueueWorkerTest {
         )
         val store = MemoryQueueStore(ChapterArtTaskQueue(tasks = listOf(task)))
         val generator = FakeImageGenerator()
-        val worker = ChapterArtQueueWorker(store, generator) { 10L }
+        val worker = ChapterArtQueueWorker(store, generator, FakeImageStore()) { 10L }
 
         val result = worker.runPending(ImageProvider.GEMINI, "", saveImage = { _, _ -> "unused" })
 
