@@ -85,6 +85,11 @@ import java.io.File
     }
 
     worker { params ->
-        org.ireader.app.characterart.ChapterArtWorkManagerWorker(androidContext(), params.get())
+        org.ireader.app.characterart.ChapterArtWorkManagerWorker(
+            appContext = androidContext(),
+            params = params.get(),
+            queueWorker = get(),
+            preferences = get()
+        )
     }
 }
