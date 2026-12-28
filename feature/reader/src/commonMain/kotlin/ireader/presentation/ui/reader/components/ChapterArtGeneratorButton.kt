@@ -62,13 +62,13 @@ fun ChapterArtFocusDialog(
                 )
                 
                 Text(
-                    text = "Book: $bookTitle",
+                    text = "${localizeHelper.localize(Res.string.book_title)}: $bookTitle",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 
                 Text(
-                    text = "Chapter: $chapterTitle",
+                    text = "${localizeHelper.localize(Res.string.chapter)}: $chapterTitle",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -204,7 +204,7 @@ fun ChapterArtPromptResultDialog(
                         onCopyPrompt()
                     }
                 ) {
-                    Text(if (copied) "Copied!" else "Copy")
+                    Text(if (copied) localizeHelper.localize(Res.string.copied) else localizeHelper.localize(Res.string.copy))
                 }
                 TextButton(onClick = onDismiss) {
                     Text(localizeHelper.localize(Res.string.close))
