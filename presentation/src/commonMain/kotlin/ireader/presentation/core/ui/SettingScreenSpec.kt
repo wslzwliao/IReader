@@ -161,7 +161,7 @@ class SettingScreenSpec {
                     id = "character_art",
                     title = "AI 配图",
                     description = "管理场景筛选词库与提示词预设",
-                    icon = Icons.Default.AutoAwesome,
+                    icon = Icons.Default.Settings,
                     section = "AI 配图",
                     onClick = { navController.navigate(NavigationRoutes.characterArtSettings) }
                 ))
