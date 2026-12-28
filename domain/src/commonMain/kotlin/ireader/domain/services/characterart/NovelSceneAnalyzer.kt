@@ -37,7 +37,7 @@ data class NovelSceneSelectionConfig(
 object NovelSceneAnalyzer {
     private val nonScenePrefixes = listOf(
         "作者有话", "作者的话", "求收藏", "求推荐", "求月票", "感谢打赏",
-        "第", "系统提示", "获得经验", "生命值", "魔法值", "等级："
+        "系统提示", "获得经验", "生命值", "魔法值", "等级："
     )
     private val femaleHints = listOf(
         "女", "少女", "小姐", "姑娘", "夫人", "姐姐", "妹妹", "公主", "仙子",
@@ -86,7 +86,7 @@ object NovelSceneAnalyzer {
         )
 
         if (clean.length < config.minimumTextLength) return rejected("段落过短")
-        if (nonScenePrefixes.any { clean.startsWith(it) }) return rejected("标题、系统提示或作者注")
+        if (nonScenePrefixes.any { clean.startsWith(it) } || Regex("^第[一二三四五六七八九十百千万零0-9]+[章节卷回]").containsMatchIn(clean)) return rejected("标题、系统提示或作者注")
 
         val dialogueLength = clean.count { it in dialogueMarks }
         val dialogueRatio = dialogueLength.toDouble() / clean.length.coerceAtLeast(1)
