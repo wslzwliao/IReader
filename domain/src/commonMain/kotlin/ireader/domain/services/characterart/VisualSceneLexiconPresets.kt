@@ -89,8 +89,16 @@ object VisualSceneLexiconEditor {
     ): VisualSceneLexicon = lexicon.copy(
         groups = lexicon.groups.map { group ->
             if (group.id != groupId) group
-            else if (profile == SceneScoringProfile.SFW) group.copy(sfw = transform(group.sfw))
-            else group.copy(nsfw = transform(group.nsfw))
+            else {
+                val updated = transform(group.rule(profile)).let { rule ->
+                    rule.copy(
+                        weight = rule.weight.coerceIn(-500, 500),
+                        cap = rule.cap.coerceIn(1, 10)
+                    )
+                }
+                if (profile == SceneScoringProfile.SFW) group.copy(sfw = updated)
+                else group.copy(nsfw = updated)
+            }
         }
     )
 
