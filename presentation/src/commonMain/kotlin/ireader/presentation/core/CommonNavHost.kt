@@ -117,6 +117,12 @@ fun CommonNavHost(
                 onBack = { nav.popBackStack() }
             )
         }
+        composable(NavigationRoutes.chapterArtQueue) {
+            val nav = requireNotNull(LocalNavigator.current)
+            ireader.presentation.ui.settings.characterart.ChapterArtQueueScreen(
+                onBack = { nav.popBackStack() }
+            )
+        }
         composable(NavigationRoutes.appearance) {
             AppearanceScreenSpec().Content()
         }
