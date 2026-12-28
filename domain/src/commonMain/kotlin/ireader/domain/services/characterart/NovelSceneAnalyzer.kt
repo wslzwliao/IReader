@@ -13,6 +13,9 @@ data class NovelCharacterProfile(
     val aliases: List<String> = emptyList(),
     val appearance: String = "",
     val gender: String = "",
+    val personality: String = "",
+    val history: String = "",
+    val status: String = "",
     val note: String = ""
 )
 
