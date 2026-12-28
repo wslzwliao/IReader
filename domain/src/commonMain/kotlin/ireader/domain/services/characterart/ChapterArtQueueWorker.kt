@@ -9,7 +9,7 @@ package ireader.domain.services.characterart
  * queue-level setting for a later worker implementation.
  */
 class ChapterArtQueueWorker(
-    private val settings: CharacterArtSettingsRepository,
+    private val settings: ChapterArtTaskQueueStore,
     private val imageGenerator: CharacterArtImageGenerator,
     private val clock: () -> Long
 ) {
@@ -114,6 +114,19 @@ class ChapterArtQueueWorker(
 
         return RunSummary(succeeded, failed, pendingCount())
     }
+
+    fun enqueue(
+        tasks: List<ChapterArtTask>,
+        retryFailed: Boolean = false,
+        forceRegenerate: Boolean = false
+    ) {
+        val queue = settings.loadTaskQueue()
+        settings.saveTaskQueue(
+            ChapterArtTaskQueueManager.enqueue(queue, tasks, retryFailed, forceRegenerate)
+        )
+    }
+
+    fun currentQueue(): ChapterArtTaskQueue = settings.loadTaskQueue()
 
     fun cancel(taskId: String) {
         val queue = settings.loadTaskQueue()
