@@ -26,7 +26,8 @@ class VisualSceneLexiconPresetsTest {
         }
 
         assertEquals(1000, changed.minimumScore)
-        assertEquals(9999, changed.groups.first { it.id == "clothing" }.sfw.weight)
+        assertEquals(500, changed.groups.first { it.id == "clothing" }.sfw.weight)
+        assertEquals(10, changed.groups.first { it.id == "clothing" }.sfw.cap)
         assertFalse(defaults === changed)
     }
 }
