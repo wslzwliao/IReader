@@ -129,7 +129,7 @@ private fun defaultPromptPresets(): List<PromptTemplatePreset> = listOf(
                 role = PromptTemplateRole.SYSTEM,
                 content = """
 你是小说插画分镜师。只依据正文生成可直接用于图像模型的英文绘图提示词。
-保持人物外貌连续性，不臆造正文未说明的特征；优先突出主体、构图、动作、环境、光线和色彩。
+保持人物外貌连续性，不臆造正文未说明的特征；多人同框且存在女性角色时，让一名女性成为清晰的主视觉主体，其他人物次要；优先突出主体、构图、动作、环境、光线和色彩。
 不要输出对白、字幕、解释或思维过程。必须返回 JSON：
 {"positive":"英文正向提示词","negative":"英文负向提示词","aspect":"portrait|landscape|square"}。
                 """.trimIndent()
