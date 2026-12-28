@@ -31,6 +31,31 @@ object FileChooser {
         return chooseFile(CallType.DIRECTORY, initialDirectory)
     }
 
+    suspend fun chooseFiles(
+        initialDirectory: String = System.getProperty("user.dir"),
+        fileExtensions: String = ""
+    ): List<String>? = withContext(Dispatchers.IO) {
+        return@withContext runCatching {
+            val extensions = fileExtensions.split(',').map { it.trim().removePrefix(".") }.filter { it.isNotBlank() }
+            val chooser = JFileChooser(initialDirectory).apply {
+                fileSelectionMode = JFileChooser.FILES_ONLY
+                isMultiSelectionEnabled = true
+                if (extensions.isNotEmpty()) {
+                    addChoosableFileFilter(
+                        FileNameExtensionFilter(
+                            extensions.joinToString("/") { ".$it" } + " files",
+                            *extensions.toTypedArray()
+                        )
+                    )
+                }
+            }
+            when (chooser.showOpenDialog(null)) {
+                JFileChooser.APPROVE_OPTION -> chooser.selectedFiles.map { it.absolutePath }
+                else -> null
+            }
+        }.getOrNull()
+    }
+
     suspend fun saveFile(
         initialDirectory: String = System.getProperty("user.dir"),
         defaultFileName: String = "",
