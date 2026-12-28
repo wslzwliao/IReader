@@ -72,10 +72,10 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
             Text("调整场景评分规则。修改会立即保存，并用于后续章节场景提取。", style = MaterialTheme.typography.bodySmall)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { saveLexicon(lexicon.copy(profile = SceneScoringProfile.SFW, minimumScore = 140)) }) {
+                Button(onClick = { saveLexicon(lexicon.copy(profile = SceneScoringProfile.SFW)) }) {
                     Text(if (lexicon.profile == SceneScoringProfile.SFW) "✓ SFW" else "SFW")
                 }
-                Button(onClick = { saveLexicon(lexicon.copy(profile = SceneScoringProfile.NSFW, minimumScore = 120)) }) {
+                Button(onClick = { saveLexicon(lexicon.copy(profile = SceneScoringProfile.NSFW)) }) {
                     Text(if (lexicon.profile == SceneScoringProfile.NSFW) "✓ NSFW" else "NSFW")
                 }
             }
@@ -166,12 +166,14 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
                 OutlinedTextField(
                     value = active.name,
                     onValueChange = { newName ->
-                        val renamed = active.copy(name = newName)
-                        val updated = library.copy(
-                            activePresetId = if (library.activePresetId == active.name) newName else library.activePresetId,
-                            presets = library.presets.map { if (it.name == active.name) renamed else it }
-                        )
-                        saveLibrary(updated)
+                        if (newName.isNotBlank() && library.presets.none { it.name == newName && it.name != active.name }) {
+                            val renamed = active.copy(name = newName)
+                            val updated = library.copy(
+                                activePresetId = if (library.activePresetId == active.name) newName else library.activePresetId,
+                                presets = library.presets.map { if (it.name == active.name) renamed else it }
+                            )
+                            saveLibrary(updated)
+                        }
                     },
                     label = { Text("预设名称") },
                     modifier = Modifier.fillMaxWidth()
