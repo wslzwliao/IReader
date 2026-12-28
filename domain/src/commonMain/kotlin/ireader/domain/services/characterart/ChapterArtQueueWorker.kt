@@ -49,15 +49,18 @@ class ChapterArtQueueWorker(
         defaultModelId: String? = null,
         defaultStyle: String = "digital art"
     ): RunSummary {
+        val recovered = ChapterArtTaskQueueManager.recoverInterrupted(settings.loadTaskQueue(), clock())
+        settings.saveTaskQueue(recovered)
         if (provider.requiresApiKey && apiKey.isBlank()) {
             return RunSummary(succeeded = 0, failed = 0, remaining = pendingCount())
         }
 
         var succeeded = 0
         var failed = 0
+        val excludedTaskIds = mutableSetOf<String>()
         while (true) {
             val current = settings.loadTaskQueue()
-            val (claimedQueue, task) = ChapterArtTaskQueueManager.claimNext(current, clock())
+            val (claimedQueue, task) = ChapterArtTaskQueueManager.claimNext(current, clock(), excludedTaskIds)
             if (task == null) break
             settings.saveTaskQueue(claimedQueue)
 
@@ -89,6 +92,7 @@ class ChapterArtQueueWorker(
                         }
                     },
                     onFailure = { error ->
+                        excludedTaskIds += task.id
                         val latest = settings.loadTaskQueue()
                         if (latest.tasks.firstOrNull { it.id == task.id }?.status != ChapterArtTaskStatus.CANCELLED) {
                             settings.saveTaskQueue(
@@ -120,6 +124,7 @@ class ChapterArtQueueWorker(
                 }
                 throw cancelled
             } catch (error: Exception) {
+                excludedTaskIds += task.id
                 val latest = settings.loadTaskQueue()
                 if (latest.tasks.firstOrNull { it.id == task.id }?.status != ChapterArtTaskStatus.CANCELLED) {
                     settings.saveTaskQueue(
