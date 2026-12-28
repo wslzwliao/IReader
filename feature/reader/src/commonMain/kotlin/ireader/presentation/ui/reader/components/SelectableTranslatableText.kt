@@ -37,7 +37,8 @@ fun SelectableTranslatableText(
     selectable: Boolean = true,
     paragraphTranslationEnabled: Boolean = false,
     onTextSelected: (String) -> Unit = {},
-    onTranslateRequest: (String) -> Unit = {}
+    onTranslateRequest: (String) -> Unit = {},
+    onGenerateArt: ((String) -> Unit)? = null
 ) {
     val copyToClipboard = rememberClipboardCopy()
     var showContextMenu by remember { mutableStateOf(false) }
@@ -122,7 +123,7 @@ fun SelectableTranslatableText(
             )
         }
         
-        if (paragraphTranslationEnabled && showContextMenu && selectedText.isNotBlank()) {
+        if ((paragraphTranslationEnabled || onGenerateArt != null) && showContextMenu && selectedText.isNotBlank()) {
             ParagraphTranslationMenu(
                 selectedText = selectedText,
                 onTranslate = {
@@ -131,6 +132,7 @@ fun SelectableTranslatableText(
                 onCopy = {
                     copyToClipboard(selectedText)
                 },
+                onGenerateArt = onGenerateArt?.let { callback -> { callback(selectedText) } },
                 onDismiss = {
                     showContextMenu = false
                     selectedText = ""
