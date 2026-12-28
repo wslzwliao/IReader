@@ -78,8 +78,17 @@ object CharacterMemoryManager {
         fun value(key: String, old: String, fallback: String = ""): String =
             allowed[key] ?: old.ifBlank { fallback }
 
-        val changed = allowed.values.any { !it.isNullOrBlank() }
-        val revision = if (changed) {
+        val changedValues = allowed.filter { (key, value) ->
+            !value.isNullOrBlank() && value != when (key) {
+                "appearance" -> previous?.appearance
+                "personality" -> previous?.personality
+                "history" -> previous?.history
+                "status" -> previous?.status
+                "gender" -> previous?.gender
+                else -> null
+            }
+        }
+        val revision = if (changedValues.isNotEmpty()) {
             CharacterMemoryRevision(
                 id = "revision-$timestamp-${character.id}",
                 timestamp = timestamp,
@@ -87,11 +96,11 @@ object CharacterMemoryManager {
                 chapterIndex = chapterIndex,
                 source = source,
                 summary = summary.take(500),
-                appearance = allowed["appearance"],
-                personality = allowed["personality"],
-                history = allowed["history"],
-                status = allowed["status"],
-                gender = allowed["gender"]
+                appearance = changedValues["appearance"],
+                personality = changedValues["personality"],
+                history = changedValues["history"],
+                status = changedValues["status"],
+                gender = changedValues["gender"]
             )
         } else null
 
