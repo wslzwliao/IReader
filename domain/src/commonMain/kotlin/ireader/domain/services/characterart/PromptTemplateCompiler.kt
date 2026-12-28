@@ -70,7 +70,7 @@ object PromptTemplateCompiler {
     private fun isContextOrOutputBlock(block: PromptTemplateBlock): Boolean {
         if (block.role == PromptTemplateRole.SYSTEM) return false
         return Regex("\\{\\{\\s*(selection|context)\\s*\\}\\}").containsMatchIn(block.content) ||
-            Regex("\\"positive\\"\\s*:").containsMatchIn(block.content)
+            Regex("\"positive\"\\s*:").containsMatchIn(block.content)
     }
 
     private fun render(
