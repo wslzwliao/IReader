@@ -828,6 +828,11 @@ class ReaderScreenViewModel(
         )
     }
 
+    private var lastArtSelection: String = ""
+    private var lastArtContext: String = ""
+    private var lastArtParagraphIndex: Int = 0
+    private var lastArtCharacterName: String = ""
+
     /**
      * Generate an image prompt from the strongest visual passage in the current chapter.
      * Reuses the shared scene lexicon, prompt preset library and per-book character memory.
@@ -908,6 +913,10 @@ class ReaderScreenViewModel(
                 )
                 val matchedCharacters = selectedScene?.matchedCharacters
                     ?: NovelSceneAnalyzer.matchCharacters(chapterText, characterProfiles, bookId)
+                lastArtSelection = selectedScene?.text ?: chapterText
+                lastArtContext = selectedScene?.context.orEmpty()
+                lastArtParagraphIndex = selectedScene?.paragraphIndex ?: paragraphs.size / 2
+                lastArtCharacterName = matchedCharacters.firstOrNull()?.name.orEmpty()
                 val presetLibrary = settings.loadPromptPresetLibrary()
                 val preset = presetLibrary.activePreset()
                 val promptMode = if (preset?.name == "natural") {
@@ -953,6 +962,41 @@ class ReaderScreenViewModel(
                 showSnackBar(UiText.DynamicString("Failed to generate prompt: ${e.message}"))
             }
         }
+    }
+
+    /**
+     * Enqueue the most recently generated chapter prompt for image generation.
+     * The task is deduplicated by book, chapter, and selected paragraph.
+     */
+    fun enqueueGeneratedArtPrompt() {
+        val currentState = _state.value as? ReaderState.Success ?: return
+        val prompt = currentState.generatedArtPrompt?.takeIf(String::isNotBlank) ?: return
+        val bookId = currentState.book.id.toString()
+        val chapterId = currentState.currentChapter.id.toString()
+        val chapterIndex = currentState.currentChapter.number.toInt().coerceAtLeast(0)
+        val now = ireader.domain.utils.extensions.currentTimeToLong()
+        val task = ireader.domain.services.characterart.ChapterArtTask(
+            id = "chapter-art-$bookId-$chapterId-$lastArtParagraphIndex",
+            bookId = bookId,
+            chapterId = chapterId,
+            chapterIndex = chapterIndex,
+            paragraphIndex = lastArtParagraphIndex,
+            selection = lastArtSelection,
+            context = lastArtContext,
+            prompt = prompt,
+            createdAt = now,
+            updatedAt = now,
+            characterName = lastArtCharacterName,
+            bookTitle = currentState.book.title
+        )
+        val settings = characterArtSettings
+        val queue = settings.loadTaskQueue()
+        val updated = ireader.domain.services.characterart.ChapterArtTaskQueueManager.enqueue(
+            queue = queue,
+            incoming = listOf(task)
+        )
+        settings.saveTaskQueue(updated)
+        showSnackBar(UiText.DynamicString("已加入 AI 配图任务队列"))
     }
 
     /**
