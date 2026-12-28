@@ -8,7 +8,7 @@ data class SceneExcerpt(
 /** Sentence-level excerpt selection and compact Chinese-to-English visual tag hints. */
 object SceneExcerptSelector {
     private val tagHints = listOf(
-        "月光" to "moonlight", "银辉" to "moonlight", "夕阳" to "sunset", "黄昏" to "sunset, dusk",
+        "月光" to "moonlight", "银辉" to "moonlight", "银色长发" to "silver hair", "黑色长发" to "long black hair", "夕阳" to "sunset", "黄昏" to "sunset, dusk",
         "晚霞" to "sunset glow", "晨光" to "morning light", "阳光" to "sunlight", "夜色" to "night",
         "霓虹" to "neon lights", "烛光" to "candlelight", "暖光" to "warm lighting", "逆光" to "backlighting",
         "星空" to "starry sky", "雨夜" to "rain, night", "细雨" to "light rain", "飞雪" to "snowing",
