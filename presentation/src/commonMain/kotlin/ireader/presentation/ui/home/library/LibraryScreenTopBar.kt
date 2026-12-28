@@ -301,7 +301,7 @@ private fun RegularTopBar(
                             leadingIcon = { Icon(Icons.Outlined.Language, contentDescription = null) }
                         )
                         ireader.presentation.ui.component.components.IDropdownMenuItem(
-                            text = { Text(localize(Res.string.import_epub)) },
+                            text = { Text(localize(Res.string.import_books)) },
                             onClick = {
                                 onImportEpub()
                                 setShowMoreMenu(false)
