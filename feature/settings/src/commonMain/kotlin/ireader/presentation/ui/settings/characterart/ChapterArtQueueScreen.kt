@@ -122,10 +122,13 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                         scope.launch {
                             isRunning = true
                             message = null
-                            val result = worker.runPending(provider, apiKey)
-                            refreshQueue()
-                            message = "本次完成 ${result.succeeded} 项，失败 ${result.failed} 项，剩余 ${result.remaining} 项。"
-                            isRunning = false
+                            try {
+                                val result = worker.runPending(provider, apiKey)
+                                message = "本次完成 ${result.succeeded} 项，失败 ${result.failed} 项，剩余 ${result.remaining} 项。"
+                            } finally {
+                                refreshQueue()
+                                isRunning = false
+                            }
                         }
                     }
                 },
