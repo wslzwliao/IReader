@@ -137,8 +137,8 @@ fun ReaderText(
         vm.refreshChapterArtResults()
     }
 
-    LaunchedEffect(currentChapterId) {
-        if (currentChapterId != null) {
+    LaunchedEffect(currentChapterId, successState?.content?.size, successState?.isLoadingContent) {
+        if (currentChapterId != null && successState?.isLoadingContent == false) {
             vm.refreshChapterArtResults()
             vm.autoAnalyzeCurrentChapterIfEnabled()
         }
