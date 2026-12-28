@@ -586,6 +586,9 @@ private fun ReadingScreenContent(
                                 onDismiss = { vm.dismissChapterArtDialog() },
                                 onGenerate = { focus ->
                                     vm.generateChapterArtPrompt(focus)
+                                },
+                                onExtractCharacters = {
+                                    vm.extractChapterCharacters()
                                 }
                             )
                         }
