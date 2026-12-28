@@ -833,6 +833,32 @@ class ReaderScreenViewModel(
     private var lastArtParagraphIndex: Int = 0
     private var lastArtCharacterName: String = ""
 
+    // Successful illustrations are keyed by the original reader content index.
+    var chapterArtResults by mutableStateOf<Map<Int, String>>(emptyMap())
+        private set
+
+    fun refreshChapterArtResults() {
+        val currentState = _state.value as? ReaderState.Success
+        if (currentState == null) {
+            chapterArtResults = emptyMap()
+            return
+        }
+        val bookId = currentState.book.id.toString()
+        val chapterId = currentState.currentChapter.id.toString()
+        chapterArtResults = characterArtSettings.loadTaskQueue().tasks
+            .asSequence()
+            .filter {
+                it.bookId == bookId &&
+                    it.chapterId == chapterId &&
+                    it.status == ireader.domain.services.characterart.ChapterArtTaskStatus.SUCCEEDED &&
+                    it.resultUri.isNotBlank()
+            }
+            .associate { it.paragraphIndex to it.resultUri }
+    }
+
+    fun chapterArtResultForParagraph(paragraphIndex: Int): String? =
+        chapterArtResults[paragraphIndex]
+
     /**
      * Generate an image prompt from the strongest visual passage in the current chapter.
      * Reuses the shared scene lexicon, prompt preset library and per-book character memory.
@@ -897,13 +923,16 @@ class ReaderScreenViewModel(
                         status = memory.status
                     )
                 }
-                val paragraphs = chapterText
-                    .split(Regex("\\n+"))
-                    .map(String::trim)
-                    .filter(String::isNotBlank)
+                // Keep the original content index so a generated illustration is inserted
+                // below the exact Text page it was selected from (not a newline-split offset).
+                val paragraphs = currentState.content.mapIndexedNotNull { contentIndex, page ->
+                    (page as? Text)?.text?.trim()
+                        ?.takeIf(String::isNotBlank)
+                        ?.let { contentIndex to it }
+                }
                 val lexicon = settings.loadVisualSceneLexicon()
                 val selectedScene = NovelSceneAnalyzer.selectBestScene(
-                    paragraphs = paragraphs,
+                    paragraphs = paragraphs.map { it.second },
                     currentParagraphIndex = paragraphs.size / 2,
                     characters = characterProfiles,
                     bookId = bookId,
@@ -915,7 +944,7 @@ class ReaderScreenViewModel(
                     ?: NovelSceneAnalyzer.matchCharacters(chapterText, characterProfiles, bookId)
                 lastArtSelection = selectedScene?.text ?: chapterText
                 lastArtContext = selectedScene?.context.orEmpty()
-                lastArtParagraphIndex = selectedScene?.paragraphIndex ?: paragraphs.size / 2
+                lastArtParagraphIndex = paragraphs.getOrNull(selectedScene?.paragraphIndex ?: paragraphs.size / 2)?.first ?: 0
                 lastArtCharacterName = matchedCharacters.firstOrNull()?.name.orEmpty()
                 val presetLibrary = settings.loadPromptPresetLibrary()
                 val preset = presetLibrary.activePreset()
