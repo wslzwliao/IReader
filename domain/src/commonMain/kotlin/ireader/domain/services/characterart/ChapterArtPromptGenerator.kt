@@ -196,5 +196,8 @@ data class GeneratedPromptResult(
     val imagePrompt: String,
     val bookTitle: String,
     val chapterTitle: String,
-    val focus: PromptFocus
+    val focus: PromptFocus,
+    val negativePrompt: String = "",
+    val aspect: String? = null,
+    val characterCaptions: List<CharacterPromptCaption> = emptyList()
 )
