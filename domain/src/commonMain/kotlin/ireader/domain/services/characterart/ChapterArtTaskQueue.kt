@@ -157,6 +157,20 @@ object ChapterArtTaskQueueManager {
     fun progress(queue: ChapterArtTaskQueue): Pair<Int, Int> =
         queue.tasks.count { it.status == ChapterArtTaskStatus.SUCCEEDED } to queue.tasks.size
 
+    /** Successful image paths for one exact book/chapter, keyed by reader content index. */
+    fun successfulResults(
+        queue: ChapterArtTaskQueue,
+        bookId: String,
+        chapterId: String
+    ): Map<Int, String> = queue.tasks.asSequence()
+        .filter {
+            it.bookId == bookId &&
+                it.chapterId == chapterId &&
+                it.status == ChapterArtTaskStatus.SUCCEEDED &&
+                it.resultUri.isNotBlank()
+        }
+        .associate { it.paragraphIndex to it.resultUri }
+
     private inline fun update(
         queue: ChapterArtTaskQueue,
         taskId: String,
