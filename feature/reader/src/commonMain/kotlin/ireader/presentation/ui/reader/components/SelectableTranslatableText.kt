@@ -126,9 +126,9 @@ fun SelectableTranslatableText(
         if ((paragraphTranslationEnabled || onGenerateArt != null) && showContextMenu && selectedText.isNotBlank()) {
             ParagraphTranslationMenu(
                 selectedText = selectedText,
-                onTranslate = {
-                    onTranslateRequest(selectedText)
-                },
+                onTranslate = if (paragraphTranslationEnabled) {
+                    { onTranslateRequest(selectedText) }
+                } else null,
                 onCopy = {
                     copyToClipboard(selectedText)
                 },
