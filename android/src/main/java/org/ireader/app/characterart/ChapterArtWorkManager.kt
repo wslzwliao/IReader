@@ -50,7 +50,12 @@ class ChapterArtWorkManagerWorker(
         }
 
         try {
-            val summary = queueWorker.runPending(provider, apiKey, maxTasks = MAX_TASKS_PER_RUN)
+            val summary = queueWorker.runPending(
+                provider = provider,
+                apiKey = apiKey,
+                defaultModelId = preferences.characterArtImageModel().get().ifBlank { null },
+                maxTasks = MAX_TASKS_PER_RUN
+            )
             if (summary.remaining > 0 && !isStopped) {
                 // Continue with a fresh work request instead of consuming WorkManager's
                 // finite retry budget for normal queue pagination.
