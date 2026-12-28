@@ -139,7 +139,7 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
                         OutlinedTextField(
                             value = group.terms.joinToString("，"),
                             onValueChange = { raw ->
-                                val terms = raw.split(',', '，', '\\n').map { it.trim() }.filter { it.isNotBlank() }.distinct()
+                                val terms = raw.split(',', '，', '\n').map { it.trim() }.filter { it.isNotBlank() }.distinct()
                                 val updatedGroup = group.copy(terms = terms)
                                 saveLexicon(lexicon.copy(groups = lexicon.groups.toMutableList().also { it[index] = updatedGroup }))
                             },
