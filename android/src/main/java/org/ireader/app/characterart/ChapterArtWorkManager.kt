@@ -55,9 +55,7 @@ class ChapterArtWorkManagerWorker(
             val summary = queueWorker.runPending(
                 provider = provider,
                 apiKey = apiKey,
-                defaultModelId = preferences.characterArtImageModel(provider.name).get()
-                    .ifBlank { preferences.characterArtImageModel().get() }
-                    .ifBlank { null },
+                defaultModelId = preferences.characterArtImageModel(provider.name).get().ifBlank { null },
                 maxTasks = MAX_TASKS_PER_RUN
             )
             if (summary.remaining > 0 && !isStopped) {
