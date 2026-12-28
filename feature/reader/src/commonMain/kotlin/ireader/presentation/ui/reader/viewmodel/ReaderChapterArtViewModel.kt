@@ -9,6 +9,8 @@ import ireader.core.source.model.Text
 import ireader.domain.services.characterart.ChapterArtPromptGenerator
 import ireader.domain.services.characterart.GeneratedPromptResult
 import ireader.domain.services.characterart.PromptFocus
+import ireader.domain.services.characterart.NovelSceneAnalyzer
+import ireader.domain.services.characterart.NovelSceneSelectionConfig
 import ireader.domain.preferences.prefs.ReaderPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -98,13 +100,36 @@ class ReaderChapterArtViewModel(
         error = null
         
         scope.launch {
-            generator.generateImagePrompt(
-                chapterText = cachedChapterText,
-                bookTitle = cachedBookTitle,
-                chapterTitle = cachedChapterTitle,
+            val paragraphs = cachedChapterText
+                .split(Regex("\\n+"))
+                .map(String::trim)
+                .filter(String::isNotBlank)
+            val selectedScene = NovelSceneAnalyzer.selectBestScene(
+                paragraphs = paragraphs,
+                currentParagraphIndex = paragraphs.size / 2,
+                characters = emptyList(),
+                bookId = "",
+                windowRadius = paragraphs.size.coerceAtLeast(1),
+                config = NovelSceneSelectionConfig(preferFemaleCharacters = true)
+            )
+            val selection = selectedScene?.text ?: cachedChapterText
+            val context = selectedScene?.context.orEmpty()
+
+            generator.generateScenePrompt(
+                selection = selection,
+                context = context,
+                matchedCharacters = selectedScene?.matchedCharacters.orEmpty(),
                 preferredFocus = focus
-            ).onSuccess { result ->
-                generatedResult = result
+            ).onSuccess { scene ->
+                generatedResult = GeneratedPromptResult(
+                    imagePrompt = scene.positivePrompt,
+                    bookTitle = cachedBookTitle,
+                    chapterTitle = cachedChapterTitle,
+                    focus = focus,
+                    negativePrompt = scene.negativePrompt,
+                    aspect = scene.aspect,
+                    characterCaptions = scene.characterCaptions
+                )
                 isGenerating = false
             }.onFailure { e ->
                 error = e.message ?: "Failed to generate prompt"

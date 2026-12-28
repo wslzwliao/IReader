@@ -265,17 +265,40 @@ internal fun MainText(
     val isLastIndex = index == currentContent.lastIndex
     val translatedText = if (preferences.bilingualModeEnabled) vm.getTranslationForParagraph(index) else null
 
-    MainText(
-        modifier = modifier,
-        index = index,
-        page = page,
-        isLastIndex = isLastIndex,
-        preferences = preferences,
-        translatedText = translatedText,
-        onTranslateRequest = { selectedText ->
-            vm.showParagraphTranslation(selectedText)
+    Column(modifier = modifier.fillMaxWidth()) {
+        MainText(
+            modifier = Modifier.fillMaxWidth(),
+            index = index,
+            page = page,
+            isLastIndex = isLastIndex,
+            preferences = preferences,
+            translatedText = translatedText,
+            onTranslateRequest = { selectedText ->
+                vm.showParagraphTranslation(selectedText)
+            }
+        )
+
+        vm.chapterArtResultForParagraph(index)?.let { imagePath ->
+            val context = LocalPlatformContext.current
+            IImageLoader(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp),
+                model = ImageRequest.Builder(context = context)
+                    .data(
+                        (if (imagePath.startsWith("file://") || imagePath.contains("://")) {
+                            imagePath
+                        } else {
+                            "file://$imagePath"
+                        }).toUri()
+                    )
+                    .diskCachePolicy(CachePolicy.DISABLED)
+                    .build(),
+                contentDescription = "AI chapter illustration",
+                contentScale = ContentScale.Fit
+            )
         }
-    )
+    }
 }
 
 @Composable

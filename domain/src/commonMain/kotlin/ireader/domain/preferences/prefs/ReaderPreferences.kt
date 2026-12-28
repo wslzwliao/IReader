@@ -344,6 +344,33 @@ Visit.*for more chapters"""
     fun pollinationsApiKey(): Preference<String> {
         return preferenceStore.getString("pollinations_api_key", "")
     }
+
+    /** Serialized AI illustration scene lexicon, shared by reader and settings screens. */
+    fun characterArtVisualLexicon(): Preference<String> {
+        return preferenceStore.getString("character_art_visual_lexicon_v1", "")
+    }
+
+    /** Serialized prompt preset library, shared by all AI illustration entry points. */
+    fun characterArtPromptPresets(): Preference<String> {
+        return preferenceStore.getString("character_art_prompt_presets_v1", "")
+    }
+
+    /** Serialized per-book character continuity memory. */
+    fun characterArtMemory(): Preference<String> {
+        return preferenceStore.getString("character_art_memory_v1", "")
+    }
+    
+    fun characterArtTaskQueue(): Preference<String> {
+        return preferenceStore.getString("character_art_task_queue_v1", "")
+    }
+
+    fun characterArtAutoGenerationEnabled(): Preference<Boolean> {
+        return preferenceStore.getBoolean("character_art_auto_generation_enabled", false)
+    }
+
+    fun characterArtAutoGenerationCount(): Preference<Int> {
+        return preferenceStore.getInt("character_art_auto_generation_count", 3)
+    }
     
     fun openRouterApiKey(): Preference<String> {
         return preferenceStore.getString("openrouter_api_key", "")

@@ -19,6 +19,7 @@ import org.ireader.app.initiators.*
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
+import org.koin.androidx.workmanager.dsl.worker
 import java.io.File
 
 
@@ -77,4 +78,18 @@ import java.io.File
     
     // App Update Checker
     single<AppUpdateChecker> { AndroidAppUpdateChecker(androidApplication(), get(), get()) }
+
+    // Replace the common in-process fallback with Android's durable WorkManager scheduler.
+    single<ireader.domain.services.characterart.ChapterArtQueueScheduler> {
+        org.ireader.app.characterart.AndroidChapterArtQueueScheduler(androidContext())
+    }
+
+    worker { params ->
+        org.ireader.app.characterart.ChapterArtWorkManagerWorker(
+            appContext = androidContext(),
+            params = params.get(),
+            queueWorker = get(),
+            preferences = get()
+        )
+    }
 }

@@ -70,6 +70,7 @@ import ireader.presentation.ui.reader.components.TranslationToggleButton
 import ireader.presentation.ui.reader.reverse_swip_refresh.SwipeRefreshState
 import ireader.presentation.ui.reader.viewmodel.ReaderScreenViewModel
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 import ireader.presentation.ui.component.animations.openRespectingPolicy
@@ -127,6 +128,23 @@ fun ReadingScreen(
         infiniteScrollChapter
     } else {
         (readerState as? ireader.presentation.ui.reader.viewmodel.ReaderState.Success)?.currentChapter ?: vm.stateChapter
+    }
+
+    // Queue execution may finish while this screen is open (including Android WorkManager).
+    // Refresh the persisted illustration index so completed images appear without reopening
+    // the book or chapter.
+    val artReaderState = readerState as? ireader.presentation.ui.reader.viewmodel.ReaderState.Success
+    val artBookId = artReaderState?.book?.id
+    val artChapterId = artReaderState?.currentChapter?.id
+    LaunchedEffect(artBookId, artChapterId) {
+        if (artBookId == null || artChapterId == null) {
+            vm.refreshChapterArtResults()
+        } else {
+            while (true) {
+                vm.refreshChapterArtResults()
+                delay(2500)
+            }
+        }
     }
     var showChapterReviews =
         androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -586,6 +604,9 @@ private fun ReadingScreenContent(
                                 onDismiss = { vm.dismissChapterArtDialog() },
                                 onGenerate = { focus ->
                                     vm.generateChapterArtPrompt(focus)
+                                },
+                                onExtractCharacters = {
+                                    vm.extractChapterCharacters()
                                 }
                             )
                         }
@@ -619,6 +640,10 @@ private fun ReadingScreenContent(
                                             duration = androidx.compose.material3.SnackbarDuration.Short
                                         )
                                     }
+                                },
+                                onAddToQueue = {
+                                    vm.enqueueGeneratedArtPrompt()
+                                    vm.clearGeneratedArtPrompt()
                                 }
                             )
                         }

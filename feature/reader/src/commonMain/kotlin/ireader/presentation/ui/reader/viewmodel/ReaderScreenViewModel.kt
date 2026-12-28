@@ -37,6 +37,13 @@ import ireader.domain.usecases.preferences.reader_preferences.ReaderPrefUseCases
 import ireader.domain.usecases.reader.ReaderUseCasesAggregate
 import ireader.domain.usecases.reader.ScreenAlwaysOn
 import ireader.domain.usecases.translate.TranslationEnginesManager
+import ireader.domain.services.characterart.CharacterArtSettingsRepository
+import ireader.domain.services.characterart.CharacterExtraction
+import ireader.domain.services.characterart.CharacterMemoryManager
+import ireader.domain.services.characterart.NovelCharacterProfile
+import ireader.domain.services.characterart.NovelSceneAnalyzer
+import ireader.domain.services.characterart.NovelSceneSelectionConfig
+import ireader.domain.services.characterart.PromptTemplateMode
 import ireader.domain.utils.extensions.ioDispatcher
 import ireader.i18n.LAST_CHAPTER
 import ireader.i18n.NO_VALUE
@@ -810,24 +817,53 @@ class ReaderScreenViewModel(
     val chapterArtError: String?
         get() = (_state.value as? ReaderState.Success)?.chapterArtError
     
-    // Lazy-initialized prompt generator
+    // Shared persisted AI illustration settings used by the reader and settings screens.
+    private val characterArtSettings by lazy {
+        CharacterArtSettingsRepository(readerPreferences)
+    }
+
     private val chapterArtPromptGenerator by lazy {
         ireader.domain.services.characterart.ChapterArtPromptGenerator(
             translationEnginesManager = translationEnginesManager
         )
     }
-    
+
+    private var lastArtSelection: String = ""
+    private var lastArtContext: String = ""
+    private var lastArtParagraphIndex: Int = 0
+    private var lastArtCharacterName: String = ""
+
+    // Successful illustrations are keyed by the original reader content index.
+    var chapterArtResults by mutableStateOf<Map<Int, String>>(emptyMap())
+        private set
+
+    fun refreshChapterArtResults() {
+        val currentState = _state.value as? ReaderState.Success
+        if (currentState == null) {
+            chapterArtResults = emptyMap()
+            return
+        }
+        val bookId = currentState.book.id.toString()
+        val chapterId = currentState.currentChapter.id.toString()
+        chapterArtResults = ireader.domain.services.characterart.ChapterArtTaskQueueManager.successfulResults(
+            queue = characterArtSettings.loadTaskQueue(),
+            bookId = bookId,
+            chapterId = chapterId
+        )
+    }
+
+    fun chapterArtResultForParagraph(paragraphIndex: Int): String? =
+        chapterArtResults[paragraphIndex]
+
     /**
-     * Generate an image prompt from the current chapter using the configured translation engine.
-     * @param focus The type of visual element to focus on (CHARACTER, SCENE, SETTING, or AUTO)
+     * Generate an image prompt from the strongest visual passage in the current chapter.
+     * Reuses the shared scene lexicon, prompt preset library and per-book character memory.
      */
     fun generateChapterArtPrompt(focus: ireader.domain.services.characterart.PromptFocus) {
         val currentState = _state.value as? ReaderState.Success ?: return
-        
-        // Check if translation engine is configured
         val apiKey = translationEnginesManager.getApiKeyForCurrentEngine()
         if (apiKey.isBlank()) {
-            updateSuccessState { 
+            updateSuccessState {
                 it.copy(
                     showChapterArtDialog = false,
                     chapterArtError = "Please configure your translation engine API key in Settings > Translation"
@@ -836,14 +872,12 @@ class ReaderScreenViewModel(
             showSnackBar(UiText.DynamicString("Please configure your translation engine API key in Settings > Translation"))
             return
         }
-        
-        // Extract text from chapter content
+
         val chapterText = currentState.content
             .filterIsInstance<Text>()
             .joinToString("\n\n") { it.text }
-        
         if (chapterText.length < 100) {
-            updateSuccessState { 
+            updateSuccessState {
                 it.copy(
                     showChapterArtDialog = false,
                     chapterArtError = "Chapter text is too short to analyze"
@@ -852,32 +886,88 @@ class ReaderScreenViewModel(
             showSnackBar(UiText.DynamicString("Chapter text is too short to analyze"))
             return
         }
-        
-        // Show loading state
-        updateSuccessState { 
+
+        updateSuccessState {
             it.copy(
                 showChapterArtDialog = false,
                 isGeneratingArtPrompt = true,
                 chapterArtError = null
             )
         }
-        
+
         scope.launch {
             try {
-                chapterArtPromptGenerator.generateImagePrompt(
-                    chapterText = chapterText,
-                    bookTitle = currentState.book.title,
-                    chapterTitle = currentState.currentChapter.name,
-                    preferredFocus = focus
+                val settings = characterArtSettings
+                val bookId = currentState.book.id.toString()
+                val chapterIndex = currentState.currentChapter.number.toInt().coerceAtLeast(0)
+                val memoryStore = settings.loadCharacterMemory()
+                val memories = CharacterMemoryManager.recall(
+                    store = memoryStore,
+                    bookId = bookId,
+                    chapterIndex = chapterIndex
+                )
+                val characterProfiles = memories.map { memory ->
+                    NovelCharacterProfile(
+                        id = memory.characterId,
+                        bookId = memory.bookId,
+                        name = memory.name,
+                        aliases = memory.aliases,
+                        appearance = memory.appearance,
+                        gender = memory.gender,
+                        personality = memory.personality,
+                        history = memory.history,
+                        status = memory.status
+                    )
+                }
+                // Keep the original content index so a generated illustration is inserted
+                // below the exact Text page it was selected from (not a newline-split offset).
+                val paragraphs = currentState.content.mapIndexedNotNull { contentIndex, page ->
+                    (page as? Text)?.text?.trim()
+                        ?.takeIf(String::isNotBlank)
+                        ?.let { contentIndex to it }
+                }
+                val lexicon = settings.loadVisualSceneLexicon()
+                val selectedScene = NovelSceneAnalyzer.selectBestScene(
+                    paragraphs = paragraphs.map { it.second },
+                    currentParagraphIndex = paragraphs.size / 2,
+                    characters = characterProfiles,
+                    bookId = bookId,
+                    windowRadius = paragraphs.size.coerceAtLeast(1),
+                    config = NovelSceneSelectionConfig(preferFemaleCharacters = true),
+                    lexicon = lexicon
+                )
+                val matchedCharacters = selectedScene?.matchedCharacters
+                    ?: NovelSceneAnalyzer.matchCharacters(chapterText, characterProfiles, bookId)
+                lastArtSelection = selectedScene?.text ?: chapterText
+                lastArtContext = selectedScene?.context.orEmpty()
+                lastArtParagraphIndex = paragraphs.getOrNull(selectedScene?.paragraphIndex ?: paragraphs.size / 2)?.first ?: 0
+                lastArtCharacterName = matchedCharacters.firstOrNull()?.name.orEmpty()
+                val presetLibrary = settings.loadPromptPresetLibrary()
+                val preset = presetLibrary.activePreset()
+                val promptMode = if (preset?.name == "natural") {
+                    PromptTemplateMode.NATURAL
+                } else {
+                    PromptTemplateMode.TAGS
+                }
+
+                chapterArtPromptGenerator.generateScenePrompt(
+                    selection = selectedScene?.text ?: chapterText,
+                    context = selectedScene?.context.orEmpty(),
+                    matchedCharacters = matchedCharacters,
+                    memoryContext = CharacterMemoryManager.renderContext(memories),
+                    preferredFocus = focus,
+                    promptPreset = preset,
+                    promptMode = promptMode,
+                    lexicon = lexicon
                 ).onSuccess { result ->
-                    updateSuccessState { 
+                    updateSuccessState {
                         it.copy(
                             isGeneratingArtPrompt = false,
-                            generatedArtPrompt = result.imagePrompt
+                            generatedArtPrompt = result.positivePrompt
                         )
                     }
                 }.onFailure { error ->
-                    updateSuccessState { 
+                    updateSuccessState {
                         it.copy(
                             isGeneratingArtPrompt = false,
                             chapterArtError = error.message ?: "Failed to generate prompt"
@@ -888,7 +978,7 @@ class ReaderScreenViewModel(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                updateSuccessState { 
+                updateSuccessState {
                     it.copy(
                         isGeneratingArtPrompt = false,
                         chapterArtError = e.message ?: "Failed to generate prompt"
@@ -898,7 +988,124 @@ class ReaderScreenViewModel(
             }
         }
     }
-    
+
+    /**
+     * Enqueue the most recently generated chapter prompt for image generation.
+     * The task is deduplicated by book, chapter, and selected paragraph.
+     */
+    fun enqueueGeneratedArtPrompt() {
+        val currentState = _state.value as? ReaderState.Success ?: return
+        val prompt = currentState.generatedArtPrompt?.takeIf(String::isNotBlank) ?: return
+        val bookId = currentState.book.id.toString()
+        val chapterId = currentState.currentChapter.id.toString()
+        val chapterIndex = currentState.currentChapter.number.toInt().coerceAtLeast(0)
+        val now = ireader.core.time.currentTimeMillis()
+        val task = ireader.domain.services.characterart.ChapterArtTask(
+            id = "chapter-art-$bookId-$chapterId-$lastArtParagraphIndex",
+            bookId = bookId,
+            chapterId = chapterId,
+            chapterIndex = chapterIndex,
+            paragraphIndex = lastArtParagraphIndex,
+            selection = lastArtSelection,
+            context = lastArtContext,
+            prompt = prompt,
+            createdAt = now,
+            updatedAt = now,
+            characterName = lastArtCharacterName,
+            bookTitle = currentState.book.title
+        )
+        val settings = characterArtSettings
+        val queue = settings.loadTaskQueue()
+        val updated = ireader.domain.services.characterart.ChapterArtTaskQueueManager.enqueue(
+            queue = queue,
+            incoming = listOf(task)
+        )
+        settings.saveTaskQueue(updated)
+        showSnackBar(UiText.DynamicString("已加入 AI 配图任务队列"))
+    }
+
+    /**
+     * Extract named characters from the current chapter and save continuity memory per book.
+     * This is explicit because it makes a separate LLM request.
+     */
+    fun extractChapterCharacters() {
+        val currentState = _state.value as? ReaderState.Success ?: return
+        val chapterText = currentState.content
+            .filterIsInstance<Text>()
+            .joinToString("\n\n") { it.text }
+        if (chapterText.length < 80) {
+            showSnackBar(UiText.DynamicString("Chapter text is too short to extract characters"))
+            return
+        }
+
+        scope.launch {
+            try {
+                val settings = characterArtSettings
+                val bookId = currentState.book.id.toString()
+                val chapterIndex = currentState.currentChapter.number.toInt().coerceAtLeast(0)
+                val store = settings.loadCharacterMemory()
+                val existingProfiles = store.records
+                    .filter { it.bookId == bookId }
+                    .map { memory ->
+                        NovelCharacterProfile(
+                            id = memory.characterId,
+                            bookId = memory.bookId,
+                            name = memory.name,
+                            aliases = memory.aliases,
+                            appearance = memory.appearance,
+                            gender = memory.gender,
+                            personality = memory.personality,
+                            history = memory.history,
+                            status = memory.status
+                        )
+                    }
+
+                chapterArtPromptGenerator.extractCharacters(
+                    novelText = chapterText,
+                    existingCharacters = existingProfiles
+                ).onSuccess { drafts ->
+                    val merged = CharacterExtraction.merge(existingProfiles, drafts, bookId)
+                    var updatedStore = store
+                    drafts.forEach { draft ->
+                        val profile = merged.firstOrNull { candidate ->
+                            candidate.id == draft.matchedExistingId ||
+                                candidate.name.equals(draft.name, ignoreCase = true) ||
+                                candidate.aliases.any { it.equals(draft.name, ignoreCase = true) }
+                        } ?: return@forEach
+                        updatedStore = CharacterMemoryManager.upsert(
+                            store = updatedStore,
+                            bookId = bookId,
+                            character = profile,
+                            chapterId = currentState.currentChapter.id.toString(),
+                            chapterIndex = chapterIndex,
+                            source = "chapter-extraction",
+                            summary = draft.note,
+                            timestamp = ireader.core.time.currentTimeMillis(),
+                            appearance = draft.appearance,
+                            personality = draft.personality,
+                            history = draft.history,
+                            status = draft.status,
+                            gender = draft.gender
+                        )
+                    }
+                    settings.saveCharacterMemory(updatedStore)
+                    showSnackBar(
+                        UiText.DynamicString(
+                            if (drafts.isEmpty()) "No named characters with enough visual detail were found"
+                            else "Extracted and saved ${drafts.size} character profiles"
+                        )
+                    )
+                }.onFailure { error ->
+                    showSnackBar(UiText.DynamicString("Character extraction failed: ${error.message}"))
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showSnackBar(UiText.DynamicString("Character extraction failed: ${e.message}"))
+            }
+        }
+    }
+
     /**
      * Clear the generated art prompt (after navigating to upload screen)
      */

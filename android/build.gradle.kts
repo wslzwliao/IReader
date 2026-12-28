@@ -393,6 +393,7 @@ dependencies {
     implementation(libs.koin.androidCompose)
     implementation(libs.koin.android)
     implementation(libs.koin.workManager)
+    implementation(libs.androidx.work.runtime)
     // REMOVED: napier - not used, using custom Log implementation
     implementation(libs.kermit)
     androidTestImplementation(kotlinx.test)

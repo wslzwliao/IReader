@@ -1,0 +1,14 @@
+<resources>
+    <string name="chapter_range_import">导入连续编号章节</string>
+    <string name="chapter_range_tip">使用 {n} 代表章节编号。最多可将 %1$d 章保存为离线书籍。选择器留空则读取整个页面。</string>
+    <string name="chapter_range_pattern">章节 URL 模式</string>
+    <string name="chapter_range_example">https://example.org/book/chapter-{n}</string>
+    <string name="chapter_range_first">起始章节</string>
+    <string name="chapter_range_last">结束章节</string>
+    <string name="chapter_range_css">CSS 选择器（可选）</string>
+    <string name="chapter_range_added">离线书籍已添加到书架</string>
+    <string name="chapter_range_duplicate">此章节范围已存在于书架中。</string>
+    <string name="chapter_range_empty">第 %1$d 章没有找到正文，请检查 CSS 选择器。</string>
+    <string name="chapter_range_large">导入内容过多，请缩小章节范围或使用更精确的选择器。</string>
+    <string name="chapter_range_failed">无法导入第 %1$d 章，请检查 URL、选择器和网站访问权限。</string>
+</resources>

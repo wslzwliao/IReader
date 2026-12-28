@@ -44,7 +44,8 @@ fun ChapterArtFocusDialog(
     bookTitle: String,
     chapterTitle: String,
     onDismiss: () -> Unit,
-    onGenerate: (PromptFocus) -> Unit
+    onGenerate: (PromptFocus) -> Unit,
+    onExtractCharacters: (() -> Unit)? = null
 ) {
     val localizeHelper = requireNotNull(LocalLocalizeHelper.current) { "LocalLocalizeHelper not provided" }
     AlertDialog(
@@ -62,13 +63,13 @@ fun ChapterArtFocusDialog(
                 )
                 
                 Text(
-                    text = "Book: $bookTitle",
+                    text = "${localizeHelper.localize(Res.string.book_title)}: $bookTitle",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 
                 Text(
-                    text = "Chapter: $chapterTitle",
+                    text = "${localizeHelper.localize(Res.string.chapter)}: $chapterTitle",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -97,8 +98,15 @@ fun ChapterArtFocusDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(localizeHelper.localize(Res.string.cancel))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onExtractCharacters != null) {
+                    TextButton(onClick = onExtractCharacters) {
+                        Text(localizeHelper.localize(Res.string.extract_characters))
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(localizeHelper.localize(Res.string.cancel))
+                }
             }
         }
     )
@@ -146,7 +154,8 @@ fun ChapterArtPromptResultDialog(
     chapterTitle: String,
     onDismiss: () -> Unit,
     onProceedToUpload: () -> Unit,
-    onCopyPrompt: () -> Unit
+    onCopyPrompt: () -> Unit,
+    onAddToQueue: (() -> Unit)? = null
 ) {
     val localizeHelper = requireNotNull(LocalLocalizeHelper.current) { "LocalLocalizeHelper not provided" }
     val copyToClipboard = ireader.presentation.ui.core.ui.rememberClipboardCopy()
@@ -197,6 +206,9 @@ fun ChapterArtPromptResultDialog(
         },
         dismissButton = {
             Row {
+                if (onAddToQueue != null) {
+                    TextButton(onClick = onAddToQueue) { Text("加入队列") }
+                }
                 TextButton(
                     onClick = {
                         copyToClipboard(prompt)
@@ -204,7 +216,7 @@ fun ChapterArtPromptResultDialog(
                         onCopyPrompt()
                     }
                 ) {
-                    Text(if (copied) "Copied!" else "Copy")
+                    Text(if (copied) localizeHelper.localize(Res.string.copied) else localizeHelper.localize(Res.string.copy))
                 }
                 TextButton(onClick = onDismiss) {
                     Text(localizeHelper.localize(Res.string.close))

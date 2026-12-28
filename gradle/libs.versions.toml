@@ -182,6 +182,7 @@ test-testRunner = "androidx.test:runner:1.7.0"
 test-testCore = "androidx.test:core:1.7.0"
 test-robolectric = "org.robolectric:robolectric:4.18.1"
 androidx-work-testing = { group = "androidx.work", name = "work-testing", version.ref = "workTesting" }
+androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workTesting" }
 
 # Shared third-party libraries (centralized from module build scripts)
 injekt = "com.github.mihonapp:injekt:91edab2317"

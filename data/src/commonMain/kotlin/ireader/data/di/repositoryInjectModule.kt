@@ -126,6 +126,19 @@ val repositoryInjectModule = module {
         )
     }
 
+    single<ireader.domain.services.characterart.ChapterArtQueueScheduler> {
+        ireader.domain.services.characterart.NoOpChapterArtQueueScheduler
+    }
+
+    single<ireader.domain.services.characterart.ChapterArtQueueWorker> {
+        ireader.domain.services.characterart.ChapterArtQueueWorker(
+            settings = ireader.domain.services.characterart.CharacterArtSettingsRepository(get()),
+            imageGenerator = get(),
+            imageStore = ireader.domain.services.characterart.FileSystemChapterArtImageStore(get()),
+            clock = { ireader.core.time.currentTimeMillis() }
+        )
+    }
+
     // Library insights repository
     single<ireader.domain.data.repository.LibraryInsightsRepository> { 
         ireader.data.repository.LibraryInsightsRepositoryImpl(get(), get(), get(), get()) 

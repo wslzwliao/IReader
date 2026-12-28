@@ -3567,4 +3567,6 @@
     <string name="color_for_non_current_paragraphs">Color for non-current paragraphs</string>
     <string name="chatgpt_webview_is_only_available_on_android">ChatGPT WebView is only available on Android</string>
     <string name="this_feature_uses_a_webview_to_log_into_chatgpt">This feature uses a WebView to log into ChatGPT directly</string>
+    <string name="copied">Copied!</string>
+    <string name="extract_characters">Extract characters</string>
 </resources>
