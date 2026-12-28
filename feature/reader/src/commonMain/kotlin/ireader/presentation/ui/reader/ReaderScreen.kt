@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -45,6 +46,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import coil3.compose.LocalPlatformContext
 import ireader.domain.models.entities.Chapter
+import ireader.domain.preferences.prefs.ReaderPreferences
+import ireader.domain.services.characterart.ChapterArtQueueScheduler
+import ireader.domain.services.characterart.ChapterArtQueueWorker
+import ireader.domain.services.characterart.ImageProvider
 import ireader.domain.preferences.prefs.ReadingMode
 import ireader.i18n.resources.Res
 import ireader.i18n.resources.analyzing_chapter_with_gemini_ai
@@ -72,6 +77,7 @@ import ireader.presentation.ui.reader.viewmodel.ReaderScreenViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 import ireader.presentation.ui.component.animations.openRespectingPolicy
 import ireader.presentation.ui.component.animations.closeRespectingPolicy
@@ -121,6 +127,50 @@ fun ReadingScreen(
 ) {
 
     val scope = rememberCoroutineScope()
+    val readerPreferences: ReaderPreferences = koinInject()
+    val queueScheduler: ChapterArtQueueScheduler = koinInject()
+    val queueWorker: ChapterArtQueueWorker = koinInject()
+
+    DisposableEffect(vm, readerPreferences, queueScheduler, queueWorker) {
+        vm.onChapterArtTaskQueued = {
+            val providerName = readerPreferences.characterArtImageProvider().get()
+            val provider = ImageProvider.entries.firstOrNull { it.name == providerName }
+                ?: ImageProvider.QWEN_FAST
+            val apiKey = when (provider) {
+                ImageProvider.GEMINI -> readerPreferences.geminiApiKey().get()
+                ImageProvider.POLLINATIONS -> readerPreferences.pollinationsApiKey().get()
+                ImageProvider.HUGGING_FACE -> readerPreferences.huggingFaceApiKey().get()
+                ImageProvider.STABILITY_AI -> readerPreferences.stabilityAiApiKey().get()
+                ImageProvider.QWEN_FAST -> ""
+            }
+            if (provider.requiresApiKey && apiKey.isBlank()) {
+                return@DisposableEffect
+            }
+            if (!queueScheduler.schedule(provider.name)) {
+                scope.launch {
+                    val modelId = readerPreferences.characterArtImageModel(provider.name).get()
+                        .ifBlank { null }
+                    var summary = queueWorker.runPending(
+                        provider = provider,
+                        apiKey = apiKey,
+                        defaultModelId = modelId,
+                        maxTasks = 5
+                    )
+                    while (summary.remaining > 0) {
+                        summary = queueWorker.runPending(
+                            provider = provider,
+                            apiKey = apiKey,
+                            defaultModelId = modelId,
+                            maxTasks = 5
+                        )
+                    }
+                }
+            }
+        }
+        onDispose {
+            vm.onChapterArtTaskQueued = null
+        }
+    }
     val context = LocalPlatformContext.current
     val readerState by vm.state.collectAsState()
     val infiniteScrollChapter by vm.contentVM.infiniteScrollVisibleChapter.collectAsState()
