@@ -122,6 +122,23 @@ fun InfiniteScrollReaderContent(
         }
     }
 
+    // Map each flattened item to its paragraph index within its own chapter.
+    val flatContentPageMap = remember(flatContent) {
+        IntArray(flatContent.size) { -1 }.also { map ->
+            var pageIndex = -1
+            flatContent.forEachIndexed { index, item ->
+                when (item) {
+                    is ChapterHeadingItem -> pageIndex = -1
+                    is PageItem -> {
+                        pageIndex += 1
+                        map[index] = pageIndex
+                    }
+                    is ChapterVoidItem -> Unit
+                }
+            }
+        }
+    }
+
     // Track chapter from first visible item efficiently
     LaunchedEffect(lazyListState, flatContentChapterMap, loadedChapters) {
         androidx.compose.runtime.snapshotFlow { lazyListState.firstVisibleItemIndex }.collect { index ->
@@ -130,6 +147,10 @@ fun InfiniteScrollReaderContent(
                 if (chIdx != lastTrackedChapterIndex && chIdx < loadedChapters.size) {
                     lastTrackedChapterIndex = chIdx
                     vm.contentVM.updateCurrentChapterForInfiniteScroll(loadedChapters[chIdx].first)
+                }
+                val pageIndex = flatContentPageMap.getOrNull(index) ?: -1
+                if (pageIndex >= 0) {
+                    vm.onReaderPageChanged(pageIndex)
                 }
             }
         }
@@ -222,16 +243,22 @@ fun InfiniteScrollReaderContent(
                     )
                 }
                 is PageItem -> {
-                    val translatedText = if (preferences.bilingualModeEnabled) vm.getTranslationForParagraph(index) else null
+                    val pageIndexInChapter = flatContentPageMap.getOrNull(index)?.coerceAtLeast(0) ?: 0
+                    val translatedText = if (preferences.bilingualModeEnabled) {
+                        vm.getTranslationForParagraph(pageIndexInChapter)
+                    } else null
                     MainText(
                         modifier = Modifier,
-                        index = index,
+                        index = pageIndexInChapter,
                         page = item.page,
                         isLastIndex = index == chapterItems.lastIndex,
                         preferences = preferences,
                         translatedText = translatedText,
                         onTranslateRequest = { selectedText ->
                             vm.showParagraphTranslation(selectedText)
+                        },
+                        onGenerateArt = { selectedText ->
+                            vm.showChapterArtDialogForSelection(selectedText, pageIndexInChapter)
                         }
                     )
                 }
