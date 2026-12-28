@@ -621,7 +621,11 @@ private fun ReadingScreenContent(
                                             message = "Prompt copied to clipboard!",
                                             duration = androidx.compose.material3.SnackbarDuration.Short
                                         )
-                                    }
+                                    },
+                                onAddToQueue = {
+                                    vm.enqueueGeneratedArtPrompt()
+                                    vm.clearGeneratedArtPrompt()
+                                }
                                 }
                             )
                         }
