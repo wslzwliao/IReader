@@ -1011,7 +1011,7 @@ class ReaderScreenViewModel(
                             chapterIndex = chapterIndex,
                             source = "chapter-extraction",
                             summary = draft.note,
-                            timestamp = ireader.domain.utils.extensions.currentTimeToLong(),
+                            timestamp = ireader.core.time.currentTimeMillis(),
                             appearance = draft.appearance,
                             personality = draft.personality,
                             history = draft.history,
