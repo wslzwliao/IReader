@@ -1,10 +1,17 @@
 package ireader.domain.services.characterart
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class PromptTemplateRole { SYSTEM, USER, ASSISTANT }
+@Serializable
 enum class PromptTemplateMode { ALL, TAGS, NATURAL }
+@Serializable
 enum class PromptTemplateSource { NATIVE, SILLYTAVERN }
+@Serializable
 enum class PromptTemplatePlacement { BEFORE, AFTER }
 
+@Serializable
 data class PromptTemplateBlock(
     val role: PromptTemplateRole,
     val content: String,
@@ -13,12 +20,14 @@ data class PromptTemplateBlock(
     val source: PromptTemplateSource = PromptTemplateSource.NATIVE
 )
 
+@Serializable
 data class PromptTemplatePreset(
     val name: String,
     val blocks: List<PromptTemplateBlock>,
     val sillyTavernPlacement: PromptTemplatePlacement = PromptTemplatePlacement.BEFORE
 )
 
+@Serializable
 data class CompiledPromptMessage(
     val role: PromptTemplateRole,
     val content: String
