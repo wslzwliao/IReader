@@ -20,7 +20,8 @@ class FileSystemChapterArtImageStore(private val fileSystem: FileSystem) : Chapt
             "webp" -> "webp"
             else -> "png"
         }
-        val file = directory.resolve("$safeId.$extension")
+        // A new filename per generation prevents image-loader caches from showing stale art.
+        val file = directory.resolve("$safeId-${task.updatedAt}.$extension")
         file.writeBytes(image.bytes)
         return file.path
     }
