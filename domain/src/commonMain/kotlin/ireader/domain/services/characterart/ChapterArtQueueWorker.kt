@@ -25,8 +25,7 @@ class FileSystemChapterArtImageStore(private val fileSystem: FileSystem) : Chapt
 }
 
 /**
- * Foreground queue executor. The host supplies image persistence because chapter image
- * storage is platform/app specific. The callback should be idempotent for a given task ID.
+ * Foreground queue executor. Generated image bytes are written to the app-private data directory.
  *
  * Processing is intentionally serial in this first version: it avoids racing preference-backed
  * queue updates and respects providers with strict request limits. maxConcurrent remains a
@@ -127,7 +126,7 @@ class ChapterArtQueueWorker(
                         ChapterArtTaskQueueManager.fail(
                             latest,
                             task.id,
-                            error.message ?: error::class.simpleName.orEmpty(),
+                            error.message ?: "图片生成失败",
                             clock()
                         )
                     )
