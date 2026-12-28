@@ -285,8 +285,14 @@ internal fun MainText(
                     .fillMaxWidth()
                     .heightIn(max = 360.dp),
                 model = ImageRequest.Builder(context = context)
-                    .data(imagePath.toUri())
-                    .diskCachePolicy(CachePolicy.ENABLED)
+                    .data(
+                        (if (imagePath.startsWith("file://") || imagePath.contains("://")) {
+                            imagePath
+                        } else {
+                            "file://$imagePath"
+                        }).toUri()
+                    )
+                    .diskCachePolicy(CachePolicy.DISABLED)
                     .build(),
                 contentDescription = "AI chapter illustration",
                 contentScale = ContentScale.Fit
