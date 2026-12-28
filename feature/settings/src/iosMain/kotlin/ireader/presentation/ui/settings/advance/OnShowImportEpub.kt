@@ -83,7 +83,7 @@ actual fun OnShowImportEpub(show: Boolean, onFileSelected: suspend (List<Uri>) -
                 
                 delegate = EpubDocumentPickerDelegate { paths ->
                     scope.launchIO {
-                        onFileSelected(paths.orEmpty().map(Uri::parse))
+                        onFileSelected(paths.orEmpty().map { Uri.parse(it) })
                     }
                 }
                 
