@@ -1,7 +1,11 @@
 package ireader.domain.services.characterart
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class SceneScoringProfile { SFW, NSFW }
 
+@Serializable
 data class SceneGroupRule(
     val weight: Int,
     val cap: Int,
@@ -9,6 +13,7 @@ data class SceneGroupRule(
     val hardBlock: Boolean = false
 )
 
+@Serializable
 data class SceneLexiconGroup(
     val id: String,
     val label: String,
@@ -21,6 +26,7 @@ data class SceneLexiconGroup(
         if (profile == SceneScoringProfile.NSFW) nsfw else sfw
 }
 
+@Serializable
 data class VisualSceneLexicon(
     val version: Int = 1,
     val profile: SceneScoringProfile = SceneScoringProfile.SFW,
@@ -39,6 +45,7 @@ data class VisualSceneLexicon(
     }
 }
 
+@Serializable
 data class SceneGroupHit(
     val groupId: String,
     val label: String,
@@ -47,6 +54,7 @@ data class SceneGroupHit(
     val hardBlocked: Boolean
 )
 
+@Serializable
 data class VisualSceneScore(
     val eligible: Boolean,
     val score: Int,
