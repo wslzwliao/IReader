@@ -134,6 +134,13 @@ fun ReaderText(
         // Wait a brief moment for state to stabilize
         kotlinx.coroutines.delay(50)
         vm.refreshCurrentChapterFromDatabase()
+        vm.refreshChapterArtResults()
+    }
+
+    LaunchedEffect(currentChapterId) {
+        if (currentChapterId != null) {
+            vm.refreshChapterArtResults()
+        }
     }
 
     // Single LaunchedEffect to handle initial scroll position restoration
