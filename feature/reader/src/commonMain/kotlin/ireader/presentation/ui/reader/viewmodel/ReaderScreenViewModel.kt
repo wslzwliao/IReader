@@ -1048,9 +1048,17 @@ class ReaderScreenViewModel(
                     updateSuccessState { it.copy(isGeneratingArtPrompt = false) }
                     return@launch
                 }
+                val manualParagraphIndex = pendingArtParagraphIndex
+                val manualParagraphPosition = paragraphs.indexOfFirst { it.first == manualParagraphIndex }
+                val manualContext = if (manualParagraphPosition >= 0) {
+                    paragraphs.drop((manualParagraphPosition - 2).coerceAtLeast(0))
+                        .take(5)
+                        .filterNot { it.first == manualParagraphIndex }
+                        .joinToString("\n\n") { it.second }
+                } else ""
                 val matchedCharacters = if (manualSelection != null) {
                     NovelSceneAnalyzer.matchCharacters(
-                        text = manualSelection + "\n\n" + chapterText,
+                        text = manualSelection + "\n\n" + manualContext,
                         characters = characterProfiles,
                         bookId = bookId
                     )
@@ -1058,16 +1066,8 @@ class ReaderScreenViewModel(
                     selectedScene?.matchedCharacters
                         ?: NovelSceneAnalyzer.matchCharacters(chapterText, characterProfiles, bookId)
                 }
-                val manualParagraphIndex = pendingArtParagraphIndex
                 pendingArtSelection = null
                 pendingArtParagraphIndex = null
-                val manualParagraphPosition = paragraphs.indexOfFirst { it.first == manualParagraphIndex }
-                val manualContext = if (manualParagraphPosition >= 0) {
-                    paragraphs.drop((manualParagraphPosition - 2).coerceAtLeast(0))
-                        .take(5)
-                        .filterNot { it.second == manualSelection }
-                        .joinToString("\n\n") { it.second }
-                } else ""
                 lastArtSelection = manualSelection ?: selectedScene?.text ?: chapterText
                 lastArtContext = if (manualSelection != null) manualContext else selectedScene?.context.orEmpty()
                 lastArtParagraphIndex = manualParagraphIndex
