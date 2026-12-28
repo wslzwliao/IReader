@@ -145,7 +145,7 @@ fun ReadingScreen(
             }
             if (!provider.requiresApiKey || apiKey.isNotBlank()) {
                 if (!queueScheduler.schedule(provider.name)) {
-                    scope.launch {
+                    vm.launchChapterArtQueue {
                         val modelId = readerPreferences.characterArtImageModel(provider.name).get()
                             .ifBlank { null }
                         var summary = queueWorker.runPending(
