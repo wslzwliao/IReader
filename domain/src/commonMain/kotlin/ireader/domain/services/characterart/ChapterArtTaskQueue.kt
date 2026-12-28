@@ -28,7 +28,11 @@ data class ChapterArtTask(
     val createdAt: Long,
     val updatedAt: Long = createdAt,
     val error: String = "",
-    val resultUri: String = ""
+    val resultUri: String = "",
+    val characterName: String = "",
+    val bookTitle: String = "",
+    val style: String = "digital art",
+    val modelId: String? = null
 ) {
     val uniqueKey: String get() = "$bookId:$chapterId:$paragraphIndex"
 }
