@@ -161,6 +161,11 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                 ) { Text("清理已取消") }
             }
 
+            OutlinedButton(
+                onClick = { refreshQueue() },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("刷新队列状态") }
+
             message?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
             if (queue.tasks.isEmpty()) {
                 Text("队列目前为空。阅读器中生成场景提示词后，可以将结果加入这里。")
