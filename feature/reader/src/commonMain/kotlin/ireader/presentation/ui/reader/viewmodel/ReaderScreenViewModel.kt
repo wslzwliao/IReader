@@ -974,7 +974,7 @@ class ReaderScreenViewModel(
         val bookId = currentState.book.id.toString()
         val chapterId = currentState.currentChapter.id.toString()
         val chapterIndex = currentState.currentChapter.number.toInt().coerceAtLeast(0)
-        val now = ireader.domain.utils.extensions.currentTimeToLong()
+        val now = ireader.core.time.currentTimeMillis()
         val task = ireader.domain.services.characterart.ChapterArtTask(
             id = "chapter-art-$bookId-$chapterId-$lastArtParagraphIndex",
             bookId = bookId,
