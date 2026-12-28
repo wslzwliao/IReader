@@ -5,6 +5,11 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+interface ChapterArtTaskQueueStore {
+    fun loadTaskQueue(): ChapterArtTaskQueue
+    fun saveTaskQueue(value: ChapterArtTaskQueue)
+}
+
 /**
  * Single source of truth for AI illustration settings used by both reader and settings UI.
  * All stored values are versioned JSON strings in the existing cross-platform preference store.
@@ -45,12 +50,12 @@ class CharacterArtSettingsRepository(
         preferences.characterArtMemory().set(json.encodeToString(value))
     }
 
-    fun loadTaskQueue(): ChapterArtTaskQueue =
+    override fun loadTaskQueue(): ChapterArtTaskQueue =
         decodeOrDefault(preferences.characterArtTaskQueue().get()) {
             ChapterArtTaskQueue()
         }
 
-    fun saveTaskQueue(value: ChapterArtTaskQueue) {
+    override fun saveTaskQueue(value: ChapterArtTaskQueue) {
         preferences.characterArtTaskQueue().set(json.encodeToString(value))
     }
 
