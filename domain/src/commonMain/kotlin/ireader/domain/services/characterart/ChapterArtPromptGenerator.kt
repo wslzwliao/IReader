@@ -118,7 +118,9 @@ Generate an image prompt based on this chapter.
         matchedCharacters: List<NovelCharacterProfile> = emptyList(),
         memoryContext: String = "",
         styleHint: String = "",
-        preferredFocus: PromptFocus = PromptFocus.AUTO
+        preferredFocus: PromptFocus = PromptFocus.AUTO,
+        promptPreset: PromptTemplatePreset? = null,
+        promptMode: PromptTemplateMode = PromptTemplateMode.TAGS
     ): Result<ScenePromptResult> {
         val cleanSelection = cleanChapterText(selection)
         if (cleanSelection.length < 16) {
@@ -165,10 +167,29 @@ ${context.ifBlank { "（无）" }}
 $cleanSelection
         """.trimIndent()
 
+        val compiledMessages = promptPreset?.let { preset ->
+            PromptTemplateCompiler.compile(
+                preset = preset,
+                mode = promptMode,
+                selection = cleanSelection,
+                context = context,
+                characters = matchedCharacters,
+                style = styleHint
+            )
+        }.orEmpty()
+        val customSystem = compiledMessages
+            .filter { it.role == PromptTemplateRole.SYSTEM }
+            .joinToString("\\n") { it.content }
+        val customUser = compiledMessages
+            .filter { it.role != PromptTemplateRole.SYSTEM }
+            .joinToString("\\n") { it.content }
+        val finalSystemPrompt = customSystem.ifBlank { systemPrompt }
+        val finalUserPrompt = customUser.ifBlank { userPrompt }
+
         return try {
             val response = translationEnginesManager.generateContent(
-                systemPrompt = systemPrompt,
-                userPrompt = userPrompt,
+                systemPrompt = finalSystemPrompt,
+                userPrompt = finalUserPrompt,
                 temperature = 0.5f,
                 maxTokens = 900
             )
