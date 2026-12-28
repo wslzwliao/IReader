@@ -100,6 +100,29 @@ class ChapterArtTaskQueueTest {
     }
 
     @Test
+    fun clearingCancelledTasksKeepsSuccessfulIllustrationReferences() {
+        val completed = ChapterArtTask(
+            id = "done", bookId = "book", chapterId = "chapter",
+            chapterIndex = 1, paragraphIndex = 1, selection = "scene",
+            status = ChapterArtTaskStatus.SUCCEEDED, createdAt = 1L,
+            resultUri = "/private/chapter-art/done.png"
+        )
+        val cancelled = completed.copy(
+            id = "cancelled",
+            paragraphIndex = 2,
+            status = ChapterArtTaskStatus.CANCELLED,
+            resultUri = ""
+        )
+
+        val cleaned = ChapterArtTaskQueueManager.clearCancelled(
+            ChapterArtTaskQueue(tasks = listOf(completed, cancelled))
+        )
+
+        assertEquals(listOf(completed), cleaned.tasks)
+        assertEquals("/private/chapter-art/done.png", cleaned.tasks.single().resultUri)
+    }
+
+    @Test
     fun respectsConcurrencyAndPersistsQueue() {
         val tasks = (1..2).map { index ->
             ChapterArtTask(
