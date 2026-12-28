@@ -48,7 +48,9 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
         mutableStateOf(ImageProvider.entries.firstOrNull { it.name == preferences.characterArtImageProvider().get() } ?: ImageProvider.QWEN_FAST)
     }
     var providerMenu by remember { mutableStateOf(false) }
-    var selectedModel by remember { mutableStateOf(preferences.characterArtImageModel().get()) }
+    var selectedModel by remember(provider) {
+        mutableStateOf(preferences.characterArtImageModel(provider.name).get().ifBlank { preferences.characterArtImageModel().get() })
+    }
     var apiKey by remember(provider) {
         mutableStateOf(
             when (provider) {
@@ -97,7 +99,7 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                             onClick = {
                                 provider = option
                                 preferences.characterArtImageProvider().set(option.name)
-                                selectedModel = preferences.characterArtImageModel().get()
+                                selectedModel = preferences.characterArtImageModel(option.name).get().ifBlank { preferences.characterArtImageModel().get() }
                                 providerMenu = false
                             }
                         )
@@ -128,6 +130,7 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                 value = selectedModel,
                 onValueChange = {
                     selectedModel = it
+                    preferences.characterArtImageModel(provider.name).set(it)
                     preferences.characterArtImageModel().set(it)
                 },
                 label = { Text("图片模型 ID") },
