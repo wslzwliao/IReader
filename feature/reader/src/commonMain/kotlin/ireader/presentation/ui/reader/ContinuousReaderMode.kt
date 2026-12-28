@@ -119,6 +119,9 @@ internal fun ContinuousReaderContent(
                             translatedText = translatedText,
                             onTranslateRequest = { selectedText ->
                                 vm.showParagraphTranslation(selectedText)
+                            },
+                            onGenerateArt = { selectedText ->
+                                vm.showChapterArtDialogForSelection(selectedText, index)
                             }
                         )
                     }
