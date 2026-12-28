@@ -52,16 +52,17 @@ class ChapterArtWorkManagerWorker(
         try {
             val summary = queueWorker.runPending(provider, apiKey, maxTasks = MAX_TASKS_PER_RUN)
             if (summary.remaining > 0 && !isStopped) {
-                Result.retry()
-            } else {
-                Result.success(
-                    Data.Builder()
-                        .putInt(KEY_SUCCEEDED, summary.succeeded)
-                        .putInt(KEY_FAILED, summary.failed)
-                        .putInt(KEY_REMAINING, summary.remaining)
-                        .build()
-                )
+                // Continue with a fresh work request instead of consuming WorkManager's
+                // finite retry budget for normal queue pagination.
+                AndroidChapterArtQueueScheduler(applicationContext).schedule(providerName)
             }
+            Result.success(
+                Data.Builder()
+                    .putInt(KEY_SUCCEEDED, summary.succeeded)
+                    .putInt(KEY_FAILED, summary.failed)
+                    .putInt(KEY_REMAINING, summary.remaining)
+                    .build()
+            )
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
