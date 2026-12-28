@@ -10,6 +10,7 @@ import ireader.domain.services.characterart.ChapterArtPromptGenerator
 import ireader.domain.services.characterart.GeneratedPromptResult
 import ireader.domain.services.characterart.PromptFocus
 import ireader.domain.services.characterart.NovelSceneAnalyzer
+import ireader.domain.services.characterart.NovelSceneSelectionConfig
 import ireader.domain.preferences.prefs.ReaderPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -108,7 +109,8 @@ class ReaderChapterArtViewModel(
                 currentParagraphIndex = paragraphs.size / 2,
                 characters = emptyList(),
                 bookId = "",
-                windowRadius = paragraphs.size.coerceAtLeast(1)
+                windowRadius = paragraphs.size.coerceAtLeast(1),
+                config = NovelSceneSelectionConfig(preferFemaleCharacters = true)
             )
             val selection = selectedScene?.text ?: cachedChapterText
             val context = selectedScene?.context.orEmpty()
