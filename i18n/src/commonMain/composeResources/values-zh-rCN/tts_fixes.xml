@@ -1,0 +1,5 @@
+<resources>
+    <string name="tts_immersive_summary">以全屏模式开始收听。点击屏幕中央可显示或隐藏控制按钮。</string>
+    <string name="tts_pause_on_exit">离开播放器时暂停</string>
+    <string name="tts_pause_on_exit_summary">从收听界面返回时暂停语音播放</string>
+</resources>
