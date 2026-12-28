@@ -115,6 +115,81 @@ enum class PromptFocus {
     CHARACTER,
     SCENE,
     SETTING
+    /**
+     * Generate a scene-focused prompt with character cards and continuity memory.
+     * The response parser accepts both yuedu's JSON format and legacy plain text prompts.
+     */
+    suspend fun generateScenePrompt(
+        selection: String,
+        context: String = "",
+        matchedCharacters: List<NovelCharacterProfile> = emptyList(),
+        memoryContext: String = "",
+        styleHint: String = "",
+        preferredFocus: PromptFocus = PromptFocus.AUTO
+    ): Result<ScenePromptResult> {
+        val cleanSelection = cleanChapterText(selection)
+        if (cleanSelection.length < 16) {
+            return Result.failure(IllegalArgumentException("选取的正文太短，无法分析场景"))
+        }
+
+        val focusInstruction = when (preferredFocus) {
+            PromptFocus.CHARACTER -> "优先表现角色外貌、服饰和姿态。"
+            PromptFocus.SCENE -> "优先表现人物互动、动作和现场环境。"
+            PromptFocus.SETTING -> "优先表现地点、空间结构、天气和光线。"
+            PromptFocus.AUTO -> "选择最有画面感且信息明确的主体与瞬间。"
+        }
+        val characterText = matchedCharacters.joinToString("\\n") { character ->
+            "- ${character.name}（别名：${character.aliases.joinToString("、")}）：${character.appearance}"
+        }.ifBlank { "（没有匹配到已有角色卡，请只依据正文描写）" }
+
+        val systemPrompt = """
+你是小说插画分镜师和 AI 绘图提示词编写助手。
+根据用户提供的正文片段、相邻上下文、角色档案和记忆，生成准确且可直接用于图像模型的提示词。
+要求：
+1. 只描述正文明确支持的可视信息，不臆造人物身份、服装、发色、瞳色或动作。
+2. 优先保持角色档案中的固定外貌；若正文明确出现服饰或状态变化，以当前正文为准。
+3. 提示词突出主体、构图、景别、动作、环境、光线、色彩和情绪，不要写对白、字幕或解释。
+4. 不要把比喻中的喻体当成真实画面内容。
+5. positive 和 negative 分开；positive 使用英文，negative 可使用英文。
+6. 只返回 JSON：{"positive":"...","negative":"...","aspect":"portrait|landscape|square","charCaptions":[{"name":"...","caption":"...","negative":""}]}。
+7. charCaptions 仅在画面中有多个明确角色且模型需要独立角色描述时返回。
+        """.trimIndent()
+
+        val userPrompt = """
+焦点要求：$focusInstruction
+画风要求：${styleHint.ifBlank { "根据作品内容选择合适的插画风格" }}
+
+【角色档案】
+$characterText
+
+【角色连续性记忆】
+${memoryContext.ifBlank { "（暂无记忆）" }}
+
+【相邻上下文】
+${context.ifBlank { "（无）" }}
+
+【本次选取正文】
+$cleanSelection
+        """.trimIndent()
+
+        return try {
+            val response = translationEnginesManager.generateContent(
+                systemPrompt = systemPrompt,
+                userPrompt = userPrompt,
+                temperature = 0.5f,
+                maxTokens = 900
+            )
+            response.fold(
+                onSuccess = { LlmPromptOutputParser.parse(it) },
+                onFailure = { Result.failure(it) }
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
 }
 
 data class GeneratedPromptResult(
