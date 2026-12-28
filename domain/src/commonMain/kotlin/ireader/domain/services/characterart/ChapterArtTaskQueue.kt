@@ -27,7 +27,8 @@ data class ChapterArtTask(
     val maxAttempts: Int = 3,
     val createdAt: Long,
     val updatedAt: Long = createdAt,
-    val error: String = ""
+    val error: String = "",
+    val resultUri: String = ""
 ) {
     val uniqueKey: String get() = "$bookId:$chapterId:$paragraphIndex"
 }
@@ -85,9 +86,9 @@ object ChapterArtTaskQueueManager {
         return queue.copy(tasks = updated) to task
     }
 
-    fun complete(queue: ChapterArtTaskQueue, taskId: String, now: Long): ChapterArtTaskQueue =
+    fun complete(queue: ChapterArtTaskQueue, taskId: String, now: Long, resultUri: String = ""): ChapterArtTaskQueue =
         update(queue, taskId) {
-            it.copy(status = ChapterArtTaskStatus.SUCCEEDED, updatedAt = now, error = "")
+            it.copy(status = ChapterArtTaskStatus.SUCCEEDED, updatedAt = now, error = "", resultUri = resultUri)
         }
 
     fun fail(
