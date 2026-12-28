@@ -44,7 +44,8 @@ fun ChapterArtFocusDialog(
     bookTitle: String,
     chapterTitle: String,
     onDismiss: () -> Unit,
-    onGenerate: (PromptFocus) -> Unit
+    onGenerate: (PromptFocus) -> Unit,
+    onExtractCharacters: (() -> Unit)? = null
 ) {
     val localizeHelper = requireNotNull(LocalLocalizeHelper.current) { "LocalLocalizeHelper not provided" }
     AlertDialog(
@@ -97,8 +98,15 @@ fun ChapterArtFocusDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(localizeHelper.localize(Res.string.cancel))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onExtractCharacters != null) {
+                    TextButton(onClick = onExtractCharacters) {
+                        Text(localizeHelper.localize(Res.string.extract_characters))
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(localizeHelper.localize(Res.string.cancel))
+                }
             }
         }
     )
