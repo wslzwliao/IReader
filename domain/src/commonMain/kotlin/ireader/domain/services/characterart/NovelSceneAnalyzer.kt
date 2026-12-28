@@ -78,45 +78,22 @@ object NovelSceneAnalyzer {
     fun scoreParagraph(
         text: String,
         matchedCharacters: List<NovelCharacterProfile> = emptyList(),
-        config: NovelSceneSelectionConfig = NovelSceneSelectionConfig()
+        config: NovelSceneSelectionConfig = NovelSceneSelectionConfig(),
+        lexicon: VisualSceneLexicon = VisualSceneLexicon.defaults()
     ): NovelSceneCandidate {
         val clean = cleanNovelText(text)
-        fun rejected(reason: String) = NovelSceneCandidate(
-            paragraphIndex = -1,
+        val scored = VisualSceneLexiconScorer.score(
             text = clean,
-            matchedCharacters = matchedCharacters,
-            rejectionReason = reason
+            directCharacters = matchedCharacters,
+            lexicon = lexicon,
+            requireFemaleSubject = config.preferFemaleCharacters
         )
-
-        if (clean.length < config.minimumTextLength) return rejected("段落过短")
-        if (nonScenePrefixes.any { clean.startsWith(it) } || Regex("^第[一二三四五六七八九十百千万零0-9]+[章节卷回]").containsMatchIn(clean)) return rejected("标题、系统提示或作者注")
-
-        val dialogueLength = clean.count { it in dialogueMarks }
-        val dialogueRatio = dialogueLength.toDouble() / clean.length.coerceAtLeast(1)
-        val hasFemale = matchedCharacters.any(::isProbablyFemale) || femaleHints.any(clean::contains)
-        val hasMale = maleHints.any(clean::contains)
-        if (config.preferFemaleCharacters && !hasFemale) return rejected("未检测到女性角色")
-        if (config.preferFemaleCharacters && hasMale && !hasFemale &&
-            matchedCharacters.none(::isProbablyFemale)
-        ) return rejected("场景主体偏向男性")
-
-        val visualHits = visualHints.count(clean::contains)
-        val characterBonus = matchedCharacters.size.coerceAtMost(3) * 35
-        val femaleBonus = if (hasFemale) 45 else 0
-        val dialoguePenalty = when {
-            dialogueRatio > 0.85 -> 90
-            dialogueRatio > 0.65 -> 45
-            else -> 0
-        }
-        val score = (clean.length.coerceAtMost(240) * 0.35).toInt() +
-            visualHits * 24 + characterBonus + femaleBonus - dialoguePenalty
-
-        if (visualHits == 0 && matchedCharacters.isEmpty()) return rejected("缺少可视化描写")
         return NovelSceneCandidate(
             paragraphIndex = -1,
             text = clean,
             matchedCharacters = matchedCharacters,
-            score = score
+            score = scored.score,
+            rejectionReason = scored.reason.takeUnless { scored.eligible }
         )
     }
 
@@ -132,7 +109,8 @@ object NovelSceneAnalyzer {
         excludedIndices: Set<Int> = emptySet(),
         recentTexts: List<String> = emptyList(),
         windowRadius: Int = 10,
-        config: NovelSceneSelectionConfig = NovelSceneSelectionConfig()
+        config: NovelSceneSelectionConfig = NovelSceneSelectionConfig(),
+        lexicon: VisualSceneLexicon = VisualSceneLexicon.defaults()
     ): NovelSceneCandidate? {
         if (paragraphs.isEmpty()) return null
         val start = (currentParagraphIndex - windowRadius).coerceAtLeast(0)
@@ -145,7 +123,7 @@ object NovelSceneAnalyzer {
                 val clean = cleanNovelText(paragraphs[index])
                 if (clean.isBlank()) return@mapNotNull null
                 val matched = matchCharacters(clean, characters, bookId)
-                val scored = scoreParagraph(clean, matched, config)
+                val scored = scoreParagraph(clean, matched, config, lexicon)
                 if (!scored.eligible) return@mapNotNull null
                 if (recentTexts.any { computeTextSimilarity(clean, it) >= config.recentSimilarityThreshold }) {
                     return@mapNotNull null
