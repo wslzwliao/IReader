@@ -387,6 +387,28 @@ Visit.*for more chapters"""
     fun characterArtAutoGenerationCount(): Preference<Int> {
         return preferenceStore.getInt("character_art_auto_generation_count", 3)
     }
+
+    /** Analyze a chapter automatically when the reader enters it; image generation still requires confirmation by default. */
+    fun characterArtAutoAnalysisEnabled(): Preference<Boolean> {
+        return preferenceStore.getBoolean("character_art_auto_analysis_enabled", true)
+    }
+
+    /** Automatically enqueue prompts produced by automatic chapter/interval triggers. */
+    fun characterArtPageIntervalEnabled(): Preference<Boolean> {
+        return preferenceStore.getBoolean("character_art_page_interval_enabled", false)
+    }
+
+    fun characterArtPageInterval(): Preference<Int> {
+        return preferenceStore.getInt("character_art_page_interval", 10)
+    }
+
+    fun characterArtLastAutoAnalyzedChapter(): Preference<String> {
+        return preferenceStore.getString("character_art_last_auto_analyzed_chapter", "")
+    }
+
+    fun characterArtLastAutoIntervalTrigger(): Preference<String> {
+        return preferenceStore.getString("character_art_last_auto_interval_trigger", "")
+    }
     
     fun openRouterApiKey(): Preference<String> {
         return preferenceStore.getString("openrouter_api_key", "")
