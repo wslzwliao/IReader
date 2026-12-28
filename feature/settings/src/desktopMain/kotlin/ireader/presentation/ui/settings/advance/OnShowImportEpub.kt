@@ -19,7 +19,7 @@ actual fun OnShowImportEpub(show:Boolean, onFileSelected: suspend (List<Uri>) ->
             scope.launch(Dispatchers.Default) {
                 val fileChosen = FileChooser.chooseFile(
                     initialDirectory = BackupDir.absolutePath,
-                    fileExtensions = "epub,zip"
+                    fileExtensions = "epub,txt,zip"
                 )
                 withContext(Dispatchers.Main) {
                     if (fileChosen != null) {
