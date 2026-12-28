@@ -1,0 +1,12 @@
+<resources>
+    <string name="opds_catalog">OPDS 书目</string>
+    <string name="opds_catalog_url">书目地址</string>
+    <string name="opds_open_catalog">打开书目</string>
+    <string name="opds_url_hint">输入公开的 OPDS 书目地址，即可浏览并导入支持格式的免费书籍。</string>
+    <string name="opds_empty">此页面没有受支持的书籍或分类。</string>
+    <string name="opds_next_page">下一页</string>
+    <string name="opds_previous">返回</string>
+    <string name="opds_imported">已添加到书架</string>
+    <string name="opds_load_failed">无法打开此书目，请检查地址和网络连接。</string>
+    <string name="opds_import_failed">无法导入此书籍，请检查网络连接和书籍格式。</string>
+</resources>
