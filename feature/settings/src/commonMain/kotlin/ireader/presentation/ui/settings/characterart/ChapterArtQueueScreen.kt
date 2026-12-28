@@ -49,7 +49,7 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
     }
     var providerMenu by remember { mutableStateOf(false) }
     var selectedModel by remember(provider) {
-        mutableStateOf(preferences.characterArtImageModel(provider.name).get().ifBlank { preferences.characterArtImageModel().get() })
+        mutableStateOf(preferences.characterArtImageModel(provider.name).get())
     }
     var apiKey by remember(provider) {
         mutableStateOf(
@@ -99,7 +99,7 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                             onClick = {
                                 provider = option
                                 preferences.characterArtImageProvider().set(option.name)
-                                selectedModel = preferences.characterArtImageModel(option.name).get().ifBlank { preferences.characterArtImageModel().get() }
+                                selectedModel = preferences.characterArtImageModel(option.name).get()
                                 providerMenu = false
                             }
                         )
