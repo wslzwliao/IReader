@@ -1204,6 +1204,7 @@
     <string name="import_action">匯入</string>
     <string name="import_complete">匯入完成</string>
     <string name="import_epub">匯入 EPUB</string>
+    <string name="import_books">匯入書籍（EPUB/TXT）</string>
     <string name="import_epub_files_into_your_library">將 EPUB 檔案匯入您的書庫</string>
     <string name="import_failed">匯入失敗: %1$s</string>
     <string name="import_font">匯入字體</string>
