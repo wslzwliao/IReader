@@ -116,6 +116,7 @@ class ReaderChapterArtViewModel(
             generator.generateScenePrompt(
                 selection = selection,
                 context = context,
+                matchedCharacters = selectedScene?.matchedCharacters.orEmpty(),
                 preferredFocus = focus
             ).onSuccess { scene ->
                 generatedResult = GeneratedPromptResult(
