@@ -190,7 +190,7 @@ enum class PromptFocus {
     CHARACTER,
     SCENE,
     SETTING
-
+}
 
 data class GeneratedPromptResult(
     val imagePrompt: String,
