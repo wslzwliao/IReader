@@ -28,8 +28,6 @@ import androidx.compose.ui.unit.dp
 import ireader.domain.preferences.prefs.ReaderPreferences
 import ireader.domain.services.characterart.CharacterArtSettingsRepository
 import ireader.domain.services.characterart.PromptPresetLibrary
-import ireader.domain.services.characterart.PromptTemplateBlock
-import ireader.domain.services.characterart.PromptTemplatePreset
 import ireader.domain.services.characterart.SceneScoringProfile
 import ireader.domain.services.characterart.VisualSceneLexicon
 import ireader.presentation.ui.component.IScaffold
@@ -113,10 +111,31 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
                                 saveLexicon(lexicon.copy(groups = lexicon.groups.toMutableList().also { it[index] = updatedGroup }))
                             }
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("权重：${rule.weight}", style = MaterialTheme.typography.bodySmall)
-                            Text("命中上限：${rule.cap}", style = MaterialTheme.typography.bodySmall)
-                        }
+                        Text("权重：${rule.weight}", style = MaterialTheme.typography.bodySmall)
+                        Slider(
+                            value = rule.weight.toFloat(),
+                            onValueChange = { value ->
+                                val updatedRule = rule.copy(weight = value.toInt())
+                                val updatedGroup = if (lexicon.profile == SceneScoringProfile.SFW) {
+                                    group.copy(sfw = updatedRule)
+                                } else group.copy(nsfw = updatedRule)
+                                saveLexicon(lexicon.copy(groups = lexicon.groups.toMutableList().also { it[index] = updatedGroup }))
+                            },
+                            valueRange = -500f..200f
+                        )
+                        Text("命中上限：${rule.cap}", style = MaterialTheme.typography.bodySmall)
+                        Slider(
+                            value = rule.cap.toFloat(),
+                            onValueChange = { value ->
+                                val updatedRule = rule.copy(cap = value.toInt().coerceAtLeast(1))
+                                val updatedGroup = if (lexicon.profile == SceneScoringProfile.SFW) {
+                                    group.copy(sfw = updatedRule)
+                                } else group.copy(nsfw = updatedRule)
+                                saveLexicon(lexicon.copy(groups = lexicon.groups.toMutableList().also { it[index] = updatedGroup }))
+                            },
+                            valueRange = 1f..10f,
+                            steps = 8
+                        )
                         OutlinedTextField(
                             value = group.terms.joinToString("，"),
                             onValueChange = { raw ->
