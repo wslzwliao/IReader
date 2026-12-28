@@ -46,13 +46,13 @@ fun CharacterProfileSettingsScreen(onBack: () -> Unit) {
     var showMerge by remember { mutableStateOf(false) }
 
     val selected = store.records.firstOrNull { it.characterId == selectedId }
-    val nameState = remember(selected?.characterId) { mutableStateOf(selected?.name.orEmpty()) }
-    val aliasesState = remember(selected?.characterId) { mutableStateOf(selected?.aliases.orEmpty().joinToString("，")) }
-    val genderState = remember(selected?.characterId) { mutableStateOf(selected?.gender.orEmpty()) }
-    val appearanceState = remember(selected?.characterId) { mutableStateOf(selected?.appearance.orEmpty()) }
-    val personalityState = remember(selected?.characterId) { mutableStateOf(selected?.personality.orEmpty()) }
-    val historyState = remember(selected?.characterId) { mutableStateOf(selected?.history.orEmpty()) }
-    val statusState = remember(selected?.characterId) { mutableStateOf(selected?.status.orEmpty()) }
+    val nameState = remember(selected) { mutableStateOf(selected?.name.orEmpty()) }
+    val aliasesState = remember(selected) { mutableStateOf(selected?.aliases.orEmpty().joinToString("，")) }
+    val genderState = remember(selected) { mutableStateOf(selected?.gender.orEmpty()) }
+    val appearanceState = remember(selected) { mutableStateOf(selected?.appearance.orEmpty()) }
+    val personalityState = remember(selected) { mutableStateOf(selected?.personality.orEmpty()) }
+    val historyState = remember(selected) { mutableStateOf(selected?.history.orEmpty()) }
+    val statusState = remember(selected) { mutableStateOf(selected?.status.orEmpty()) }
 
     fun persist(next: ireader.domain.services.characterart.CharacterMemoryStore) {
         store = next
