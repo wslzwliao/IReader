@@ -1,11 +1,14 @@
 package ireader.domain.services.characterart
 
+import kotlinx.serialization.Serializable
+
 /**
  * Kotlin port of yuedu's local scene-selection responsibilities.
  *
  * This layer is deliberately provider-independent: it ranks novel paragraphs before an LLM
  * or image provider is called, and can be used by both manual selection and chapter automation.
  */
+@Serializable
 data class NovelCharacterProfile(
     val id: String,
     val bookId: String,
@@ -19,6 +22,7 @@ data class NovelCharacterProfile(
     val note: String = ""
 )
 
+@Serializable
 data class NovelSceneCandidate(
     val paragraphIndex: Int,
     val text: String,
@@ -30,6 +34,7 @@ data class NovelSceneCandidate(
     val eligible: Boolean get() = rejectionReason == null
 }
 
+@Serializable
 data class NovelSceneSelectionConfig(
     val minimumTextLength: Int = 24,
     val maximumContextCharacters: Int = 1200,
