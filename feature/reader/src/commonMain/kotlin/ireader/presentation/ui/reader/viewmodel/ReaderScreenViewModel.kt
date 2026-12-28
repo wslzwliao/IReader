@@ -949,10 +949,9 @@ class ReaderScreenViewModel(
                     lexicon = lexicon
                 )
                 val manualSelection = pendingArtSelection
-                    ?: null
                 val matchedCharacters = if (manualSelection != null) {
                     NovelSceneAnalyzer.matchCharacters(
-                        novelText = manualSelection + "\n\n" + chapterText,
+                        text = manualSelection + "\n\n" + chapterText,
                         characters = characterProfiles,
                         bookId = bookId
                     )
