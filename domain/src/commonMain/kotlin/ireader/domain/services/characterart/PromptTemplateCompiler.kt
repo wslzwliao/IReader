@@ -100,3 +100,75 @@ object PromptTemplateCompiler {
             .trim()
     }
 }
+
+@Serializable
+data class PromptPresetLibrary(
+    val version: Int = 1,
+    val activePresetId: String = "balanced",
+    val presets: List<PromptTemplatePreset> = defaultPromptPresets()
+) {
+    fun activePreset(): PromptTemplatePreset? =
+        presets.firstOrNull { it.name == activePresetId } ?: presets.firstOrNull()
+
+    companion object {
+        fun defaults(): PromptPresetLibrary = PromptPresetLibrary()
+    }
+}
+
+private fun defaultPromptPresets(): List<PromptTemplatePreset> = listOf(
+    PromptTemplatePreset(
+        name = "balanced",
+        blocks = listOf(
+            PromptTemplateBlock(
+                role = PromptTemplateRole.SYSTEM,
+                content = """
+你是小说插画分镜师。只依据正文生成可直接用于图像模型的英文绘图提示词。
+保持人物外貌连续性，不臆造正文未说明的特征；优先突出主体、构图、动作、环境、光线和色彩。
+不要输出对白、字幕、解释或思维过程。必须返回 JSON：
+{"positive":"英文正向提示词","negative":"英文负向提示词","aspect":"portrait|landscape|square"}。
+                """.trimIndent()
+            ),
+            PromptTemplateBlock(
+                role = PromptTemplateRole.USER,
+                content = """
+画风：{{style}}
+角色档案：
+{{characters}}
+
+相邻上下文：
+{{context}}
+
+本次正文：
+{{selection}}
+                """.trimIndent()
+            )
+        )
+    ),
+    PromptTemplatePreset(
+        name = "natural",
+        blocks = listOf(
+            PromptTemplateBlock(
+                role = PromptTemplateRole.SYSTEM,
+                content = """
+你是小说插画分镜师。根据正文输出英文自然语言绘图提示词。
+具体描述人物、服装、表情、动作、空间、光线、色彩和镜头；不要补充无依据的细节。
+只返回 JSON，包含 positive、negative 和 aspect 字段。
+                """.trimIndent(),
+                modeFilter = PromptTemplateMode.NATURAL
+            ),
+            PromptTemplateBlock(
+                role = PromptTemplateRole.USER,
+                content = """
+Style: {{style}}
+Character references:
+{{characters}}
+Context:
+{{context}}
+Selected passage:
+{{selection}}
+                """.trimIndent(),
+                modeFilter = PromptTemplateMode.NATURAL
+            )
+        )
+    )
+)
