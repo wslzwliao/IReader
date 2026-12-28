@@ -1,0 +1,8 @@
+<resources>
+    <string name="reader_gallery_image">背景图片</string>
+    <string name="reader_pick_gallery_image">从此设备选择照片</string>
+    <string name="reader_replace_gallery_image">更换照片</string>
+    <string name="reader_remove_gallery_image">移除背景图片</string>
+    <string name="reader_gallery_error">无法加载此照片，请选择小于 16 MB 的图片。</string>
+    <string name="reader_outline_text">为文字添加四周阴影</string>
+</resources>
