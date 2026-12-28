@@ -38,7 +38,7 @@ object LlmPromptOutputParser {
         if (openThinking >= 0) text = text.substring(0, openThinking).trim()
         val fenced = Regex("```(?:json)?\\s*([\\s\\S]*?)\\s*```", RegexOption.IGNORE_CASE)
             .find(text)?.groupValues?.getOrNull(1)
-        val candidate = fenced?.trim() ?: text
+        val candidate = PromptResponseRecovery.recover(fenced?.trim() ?: text)
 
         val objectStart = candidate.indexOf('{')
         val objectEnd = candidate.lastIndexOf('}')
