@@ -140,6 +140,7 @@ fun ReaderText(
     LaunchedEffect(currentChapterId) {
         if (currentChapterId != null) {
             vm.refreshChapterArtResults()
+            vm.autoAnalyzeCurrentChapterIfEnabled()
         }
     }
 
@@ -206,6 +207,23 @@ fun ReaderText(
         }
 
         hasRestoredInitialPosition = true
+    }
+
+    // Trigger page-interval illustration analysis only after the chapter's initial scroll position is restored.
+    LaunchedEffect(currentChapterId, hasRestoredInitialPosition, vm.readingMode.value) {
+        if (
+            currentChapterId == null ||
+            !hasRestoredInitialPosition ||
+            vm.readingMode.value != ReadingMode.Continues
+        ) return@LaunchedEffect
+
+        var lastIndex = lazyListState.firstVisibleItemIndex
+        androidx.compose.runtime.snapshotFlow { lazyListState.firstVisibleItemIndex }.collect { index ->
+            if (index != lastIndex) {
+                vm.onReaderPageChanged(index)
+                lastIndex = index
+            }
+        }
     }
 
     // Separate LaunchedEffect for scrollToEnd changes (when navigating to previous chapter in Continuous mode)
