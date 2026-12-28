@@ -72,7 +72,12 @@ object ChapterArtTaskQueueManager {
                 )
             }
         }
-        return queue.copy(tasks = tasks.takeLast(MAX_TASKS))
+        // Completed entries are also the reader's illustration index; never evict them
+        // merely to enforce the pending-task cap.
+        val completed = tasks.filter { it.status == ChapterArtTaskStatus.SUCCEEDED }
+        val other = tasks.filterNot { it.status == ChapterArtTaskStatus.SUCCEEDED }
+        val retainedOther = other.takeLast((MAX_TASKS - completed.size).coerceAtLeast(0))
+        return queue.copy(tasks = (completed + retainedOther).sortedBy { it.createdAt })
     }
 
     fun claimNext(
