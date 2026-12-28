@@ -847,7 +847,7 @@ class ReaderScreenViewModel(
 
         val chapterText = currentState.content
             .filterIsInstance<Text>()
-            .joinToString("\\n\\n") { it.text }
+            .joinToString("\n\n") { it.text }
         if (chapterText.length < 100) {
             updateSuccessState {
                 it.copy(
