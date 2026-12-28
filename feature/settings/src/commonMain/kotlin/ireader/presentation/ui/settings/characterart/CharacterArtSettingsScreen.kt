@@ -52,7 +52,9 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
     val imageGenerator: CharacterArtImageGenerator = koinInject()
     val scope = rememberCoroutineScope()
     val repository = remember(preferences) { CharacterArtSettingsRepository(preferences) }
-    var providerName by remember { mutableStateOf(preferences.characterArtImageProvider().get()) }
+    val initialProviderName = preferences.characterArtImageProvider().get()
+    val legacyModel = preferences.characterArtImageModel().get()
+    var providerName by remember { mutableStateOf(initialProviderName) }
     val provider = ImageProvider.entries.firstOrNull { it.name == providerName } ?: ImageProvider.QWEN_FAST
     var providerMenu by remember { mutableStateOf(false) }
     var apiKey by remember(provider) {
@@ -68,11 +70,24 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
     }
     var models by remember(provider) { mutableStateOf(emptyList<ImageModel>()) }
     var selectedModel by remember(provider) {
-        mutableStateOf(preferences.characterArtImageModel(provider.name).get().ifBlank { preferences.characterArtImageModel().get() })
+        mutableStateOf(
+            preferences.characterArtImageModel(provider.name).get().ifBlank {
+                if (provider.name == initialProviderName) legacyModel else ""
+            }
+        )
     }
     var modelMenu by remember { mutableStateOf(false) }
     var loadingModels by remember { mutableStateOf(false) }
     var modelMessage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(provider) {
+        if (
+            provider.name == initialProviderName &&
+            preferences.characterArtImageModel(provider.name).get().isBlank() &&
+            legacyModel.isNotBlank()
+        ) {
+            preferences.characterArtImageModel(provider.name).set(legacyModel)
+        }
+    }
     var autoAnalysisEnabled by remember { mutableStateOf(preferences.characterArtAutoAnalysisEnabled().get()) }
     var autoEnqueueEnabled by remember { mutableStateOf(preferences.characterArtAutoGenerationEnabled().get()) }
     var pageIntervalEnabled by remember { mutableStateOf(preferences.characterArtPageIntervalEnabled().get()) }
