@@ -16,8 +16,6 @@ import ireader.domain.services.characterart.ChapterArtQueueWorker
 import ireader.domain.services.characterart.ImageProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import java.util.concurrent.TimeUnit
 
 /**
@@ -26,11 +24,10 @@ import java.util.concurrent.TimeUnit
  */
 class ChapterArtWorkManagerWorker(
     appContext: Context,
-    params: WorkerParameters
-) : CoroutineWorker(appContext, params), KoinComponent {
-
-    private val queueWorker: ChapterArtQueueWorker by inject()
-    private val preferences: ReaderPreferences by inject()
+    params: WorkerParameters,
+    private val queueWorker: ChapterArtQueueWorker,
+    private val preferences: ReaderPreferences
+) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val providerName = inputData.getString(KEY_PROVIDER)
