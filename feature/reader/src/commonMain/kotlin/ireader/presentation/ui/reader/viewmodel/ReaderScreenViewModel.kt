@@ -836,6 +836,77 @@ class ReaderScreenViewModel(
     private var lastArtCharacterName: String = ""
     private var pendingArtSelection: String? = null
     private var pendingArtParagraphIndex: Int? = null
+    private val lastObservedArtPageByChapter = mutableMapOf<String, Int>()
+
+    fun autoAnalyzeCurrentChapterIfEnabled() {
+        val currentState = _state.value as? ReaderState.Success ?: return
+        if (!readerPreferences.characterArtAutoAnalysisEnabled().get()) return
+        if (currentState.isGeneratingArtPrompt || currentState.generatedArtPrompt != null || currentState.showChapterArtDialog) return
+        if (translationEnginesManager.getApiKeyForCurrentEngine().isBlank()) return
+
+        val chapterKey = currentState.book.id.toString() + ":" + currentState.currentChapter.id
+        if (readerPreferences.characterArtLastAutoAnalyzedChapter().get() == chapterKey) return
+        val hasExistingTask = characterArtSettings.loadTaskQueue().tasks.any { task ->
+            task.bookId == currentState.book.id.toString() &&
+                task.chapterId == currentState.currentChapter.id.toString() &&
+                task.status != ireader.domain.services.characterart.ChapterArtTaskStatus.CANCELLED
+        }
+        readerPreferences.characterArtLastAutoAnalyzedChapter().set(chapterKey)
+        if (!hasExistingTask) {
+            generateChapterArtPrompt(ireader.domain.services.characterart.PromptFocus.AUTO, autoTrigger = true)
+        }
+    }
+
+    /** Called with the first visible content index while the reader advances. */
+    fun onReaderPageChanged(contentIndex: Int) {
+        if (!readerPreferences.characterArtPageIntervalEnabled().get()) return
+        val currentState = _state.value as? ReaderState.Success ?: return
+        val chapterKey = currentState.book.id.toString() + ":" + currentState.currentChapter.id
+        val previousIndex = lastObservedArtPageByChapter[chapterKey]
+        if (previousIndex == null) {
+            lastObservedArtPageByChapter[chapterKey] = contentIndex
+            return
+        }
+        if (contentIndex < previousIndex) {
+            lastObservedArtPageByChapter[chapterKey] = contentIndex
+            return
+        }
+        if (contentIndex == previousIndex) return
+        if (currentState.isGeneratingArtPrompt || currentState.generatedArtPrompt != null || currentState.showChapterArtDialog) return
+
+        val interval = readerPreferences.characterArtPageInterval().get().coerceIn(3, 30)
+        if (contentIndex / interval <= previousIndex / interval) {
+            lastObservedArtPageByChapter[chapterKey] = contentIndex
+            return
+        }
+        val lastTrigger = readerPreferences.characterArtLastAutoIntervalTrigger().get()
+        val lastTriggeredIndex = if (lastTrigger.startsWith(chapterKey + ":")) {
+            lastTrigger.substringAfterLast(':').toIntOrNull() ?: -1
+        } else -1
+        if (contentIndex / interval <= lastTriggeredIndex / interval) {
+            lastObservedArtPageByChapter[chapterKey] = contentIndex
+            return
+        }
+
+        val maximumTasks = readerPreferences.characterArtAutoGenerationCount().get().coerceIn(1, 10)
+        val existingTaskCount = characterArtSettings.loadTaskQueue().tasks.count { task ->
+            task.bookId == currentState.book.id.toString() &&
+                task.chapterId == currentState.currentChapter.id.toString() &&
+                task.status != ireader.domain.services.characterart.ChapterArtTaskStatus.CANCELLED
+        }
+        if (existingTaskCount >= maximumTasks || translationEnginesManager.getApiKeyForCurrentEngine().isBlank()) {
+            lastObservedArtPageByChapter[chapterKey] = contentIndex
+            return
+        }
+
+        readerPreferences.characterArtLastAutoIntervalTrigger().set(chapterKey + ":" + contentIndex)
+        lastObservedArtPageByChapter[chapterKey] = contentIndex
+        generateChapterArtPrompt(
+            focus = ireader.domain.services.characterart.PromptFocus.AUTO,
+            targetContentIndex = contentIndex,
+            autoTrigger = true
+        )
+    }
 
     fun showChapterArtDialogForSelection(selection: String, paragraphIndex: Int) {
         val cleaned = selection.trim()
@@ -871,7 +942,11 @@ class ReaderScreenViewModel(
      * Generate an image prompt from the strongest visual passage in the current chapter.
      * Reuses the shared scene lexicon, prompt preset library and per-book character memory.
      */
-    fun generateChapterArtPrompt(focus: ireader.domain.services.characterart.PromptFocus) {
+    fun generateChapterArtPrompt(
+        focus: ireader.domain.services.characterart.PromptFocus,
+        targetContentIndex: Int? = null,
+        autoTrigger: Boolean = false
+    ) {
         val currentState = _state.value as? ReaderState.Success ?: return
         val apiKey = translationEnginesManager.getApiKeyForCurrentEngine()
         if (apiKey.isBlank()) {
@@ -943,16 +1018,26 @@ class ReaderScreenViewModel(
                         ?.let { contentIndex to it }
                 }
                 val lexicon = settings.loadVisualSceneLexicon()
+                val targetParagraphPosition = targetContentIndex
+                    ?.let { requestedIndex -> paragraphs.indexOfFirst { it.first == requestedIndex } }
+                    ?.takeIf { it >= 0 }
+                    ?: paragraphs.size / 2
                 val selectedScene = NovelSceneAnalyzer.selectBestScene(
                     paragraphs = paragraphs.map { it.second },
-                    currentParagraphIndex = paragraphs.size / 2,
+                    currentParagraphIndex = targetParagraphPosition,
                     characters = characterProfiles,
                     bookId = bookId,
-                    windowRadius = paragraphs.size.coerceAtLeast(1),
+                    windowRadius = if (targetContentIndex != null) 4 else paragraphs.size.coerceAtLeast(1),
                     config = NovelSceneSelectionConfig(preferFemaleCharacters = true),
                     lexicon = lexicon
                 )
                 val manualSelection = pendingArtSelection
+                if (autoTrigger && manualSelection == null && selectedScene == null) {
+                    pendingArtSelection = null
+                    pendingArtParagraphIndex = null
+                    updateSuccessState { it.copy(isGeneratingArtPrompt = false) }
+                    return@launch
+                }
                 val matchedCharacters = if (manualSelection != null) {
                     NovelSceneAnalyzer.matchCharacters(
                         text = manualSelection + "\n\n" + chapterText,
@@ -997,13 +1082,23 @@ class ReaderScreenViewModel(
                     promptMode = promptMode,
                     lexicon = lexicon
                 ).onSuccess { result ->
-                    updateSuccessState {
-                        it.copy(
-                            isGeneratingArtPrompt = false,
-                            generatedArtPrompt = result.positivePrompt
-                        )
+                    if (autoTrigger && readerPreferences.characterArtAutoGenerationEnabled().get()) {
+                        updateSuccessState {
+                            it.copy(isGeneratingArtPrompt = false, generatedArtPrompt = null)
+                        }
+                        enqueueGeneratedArtPrompt(result.positivePrompt)
+                    } else {
+                        updateSuccessState {
+                            it.copy(
+                                isGeneratingArtPrompt = false,
+                                generatedArtPrompt = result.positivePrompt
+                            )
+                        }
                     }
                 }.onFailure { error ->
+                    if (autoTrigger && targetContentIndex == null) {
+                        readerPreferences.characterArtLastAutoAnalyzedChapter().set("")
+                    }
                     updateSuccessState {
                         it.copy(
                             isGeneratingArtPrompt = false,
@@ -1015,6 +1110,9 @@ class ReaderScreenViewModel(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (autoTrigger && targetContentIndex == null) {
+                    readerPreferences.characterArtLastAutoAnalyzedChapter().set("")
+                }
                 updateSuccessState {
                     it.copy(
                         isGeneratingArtPrompt = false,
@@ -1030,9 +1128,11 @@ class ReaderScreenViewModel(
      * Enqueue the most recently generated chapter prompt for image generation.
      * The task is deduplicated by book, chapter, and selected paragraph.
      */
-    fun enqueueGeneratedArtPrompt() {
+    fun enqueueGeneratedArtPrompt(promptOverride: String? = null) {
         val currentState = _state.value as? ReaderState.Success ?: return
-        val prompt = currentState.generatedArtPrompt?.takeIf(String::isNotBlank) ?: return
+        val prompt = promptOverride?.takeIf(String::isNotBlank)
+            ?: currentState.generatedArtPrompt?.takeIf(String::isNotBlank)
+            ?: return
         val bookId = currentState.book.id.toString()
         val chapterId = currentState.currentChapter.id.toString()
         val chapterIndex = currentState.currentChapter.number.toInt().coerceAtLeast(0)
