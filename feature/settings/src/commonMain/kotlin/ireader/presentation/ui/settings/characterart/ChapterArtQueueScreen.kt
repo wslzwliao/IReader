@@ -40,6 +40,7 @@ import org.koin.compose.koinInject
 @Composable
 fun ChapterArtQueueScreen(onBack: () -> Unit) {
     val worker: ChapterArtQueueWorker = koinInject()
+    val scheduler: ireader.domain.services.characterart.ChapterArtQueueScheduler = koinInject()
     val preferences: ReaderPreferences = koinInject()
     val scope = rememberCoroutineScope()
     var queue by remember { mutableStateOf(worker.currentQueue()) }
@@ -123,8 +124,13 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                             isRunning = true
                             message = null
                             try {
-                                val result = worker.runPending(provider, apiKey)
-                                message = "本次完成 ${result.succeeded} 项，失败 ${result.failed} 项，剩余 ${result.remaining} 项。"
+                                if (scheduler.schedule(provider.name)) {
+                                    message = "已提交给 Android 后台任务。离开页面或应用后，系统仍可继续执行。"
+                                } else {
+                                    // Desktop/iOS keep the existing in-process execution path.
+                                    val result = worker.runPending(provider, apiKey)
+                                    message = "本次完成 ${result.succeeded} 项，失败 ${result.failed} 项，剩余 ${result.remaining} 项。"
+                                }
                             } finally {
                                 refreshQueue()
                                 isRunning = false
