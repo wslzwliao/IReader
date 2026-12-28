@@ -75,10 +75,16 @@ object ChapterArtTaskQueueManager {
         return queue.copy(tasks = tasks.takeLast(MAX_TASKS))
     }
 
-    fun claimNext(queue: ChapterArtTaskQueue, now: Long): Pair<ChapterArtTaskQueue, ChapterArtTask?> {
+    fun claimNext(
+        queue: ChapterArtTaskQueue,
+        now: Long,
+        excludedTaskIds: Set<String> = emptySet()
+    ): Pair<ChapterArtTaskQueue, ChapterArtTask?> {
         val runningCount = queue.tasks.count { it.status == ChapterArtTaskStatus.RUNNING }
         if (runningCount >= queue.maxConcurrent.coerceIn(1, 4)) return queue to null
-        val nextIndex = queue.tasks.indexOfFirst { it.status == ChapterArtTaskStatus.PENDING }
+        val nextIndex = queue.tasks.indexOfFirst {
+            it.status == ChapterArtTaskStatus.PENDING && it.id !in excludedTaskIds
+        }
         if (nextIndex < 0) return queue to null
         val task = queue.tasks[nextIndex].copy(
             status = ChapterArtTaskStatus.RUNNING,
@@ -89,6 +95,18 @@ object ChapterArtTaskQueueManager {
         val updated = queue.tasks.toMutableList().also { it[nextIndex] = task }
         return queue.copy(tasks = updated) to task
     }
+
+    /** Reset tasks left RUNNING by a process that was terminated unexpectedly. */
+    fun recoverInterrupted(queue: ChapterArtTaskQueue, now: Long): ChapterArtTaskQueue =
+        queue.copy(tasks = queue.tasks.map { task ->
+            if (task.status == ChapterArtTaskStatus.RUNNING) {
+                task.copy(
+                    status = ChapterArtTaskStatus.PENDING,
+                    updatedAt = now,
+                    error = "上次执行中断，已恢复为等待任务"
+                )
+            } else task
+        })
 
     fun complete(queue: ChapterArtTaskQueue, taskId: String, now: Long, resultUri: String = ""): ChapterArtTaskQueue =
         update(queue, taskId) {
