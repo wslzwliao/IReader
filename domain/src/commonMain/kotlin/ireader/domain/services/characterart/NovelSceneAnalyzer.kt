@@ -78,6 +78,7 @@ object NovelSceneAnalyzer {
     fun scoreParagraph(
         text: String,
         matchedCharacters: List<NovelCharacterProfile> = emptyList(),
+        contextCharacters: List<NovelCharacterProfile> = emptyList(),
         config: NovelSceneSelectionConfig = NovelSceneSelectionConfig(),
         lexicon: VisualSceneLexicon = VisualSceneLexicon.defaults()
     ): NovelSceneCandidate {
@@ -85,6 +86,7 @@ object NovelSceneAnalyzer {
         val scored = VisualSceneLexiconScorer.score(
             text = clean,
             directCharacters = matchedCharacters,
+            contextCharacters = contextCharacters,
             lexicon = lexicon,
             requireFemaleSubject = config.preferFemaleCharacters
         )
@@ -123,7 +125,13 @@ object NovelSceneAnalyzer {
                 val clean = cleanNovelText(paragraphs[index])
                 if (clean.isBlank()) return@mapNotNull null
                 val matched = matchCharacters(clean, characters, bookId)
-                val scored = scoreParagraph(clean, matched, config, lexicon)
+                val neighborText = listOfNotNull(
+                    paragraphs.getOrNull(index - 1),
+                    paragraphs.getOrNull(index + 1)
+                ).joinToString("\\n")
+                val contextMatched = matchCharacters(neighborText, characters, bookId)
+                    .filterNot { candidate -> matched.any { it.id == candidate.id } }
+                val scored = scoreParagraph(clean, matched, contextMatched, config, lexicon)
                 if (!scored.eligible) return@mapNotNull null
                 if (recentTexts.any { computeTextSimilarity(clean, it) >= config.recentSimilarityThreshold }) {
                     return@mapNotNull null
@@ -133,7 +141,11 @@ object NovelSceneAnalyzer {
                     if (index > 0 && index < paragraphs.lastIndex) append('\n')
                     if (index < paragraphs.lastIndex) append(cleanNovelText(paragraphs[index + 1]))
                 }.take(config.maximumContextCharacters)
-                scored.copy(paragraphIndex = index, context = context)
+                scored.copy(
+                    paragraphIndex = index,
+                    context = context,
+                    matchedCharacters = (matched + contextMatched).distinctBy { it.id }
+                )
             }
             .maxByOrNull { it.score }
     }
