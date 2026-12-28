@@ -67,7 +67,9 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
         )
     }
     var models by remember(provider) { mutableStateOf(emptyList<ImageModel>()) }
-    var selectedModel by remember(provider) { mutableStateOf(preferences.characterArtImageModel().get()) }
+    var selectedModel by remember(provider) {
+        mutableStateOf(preferences.characterArtImageModel(provider.name).get().ifBlank { preferences.characterArtImageModel().get() })
+    }
     var modelMenu by remember { mutableStateOf(false) }
     var loadingModels by remember { mutableStateOf(false) }
     var modelMessage by remember { mutableStateOf<String?>(null) }
@@ -146,6 +148,7 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
                                     models = available
                                     if (selectedModel.isBlank() && available.isNotEmpty()) {
                                         selectedModel = available.first().id
+                                        preferences.characterArtImageModel(provider.name).set(selectedModel)
                                         preferences.characterArtImageModel().set(selectedModel)
                                     }
                                     modelMessage = if (available.isEmpty()) "服务商没有返回可用模型" else "已获取 ${available.size} 个模型"
@@ -168,6 +171,7 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
                                 text = { Text(model.displayName) },
                                 onClick = {
                                     selectedModel = model.id
+                                    preferences.characterArtImageModel(provider.name).set(model.id)
                                     preferences.characterArtImageModel().set(model.id)
                                     modelMenu = false
                                 }
@@ -180,6 +184,7 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
                 value = selectedModel,
                 onValueChange = {
                     selectedModel = it
+                    preferences.characterArtImageModel(provider.name).set(it)
                     preferences.characterArtImageModel().set(it)
                 },
                 label = { Text("模型 ID（可手动填写）") },
