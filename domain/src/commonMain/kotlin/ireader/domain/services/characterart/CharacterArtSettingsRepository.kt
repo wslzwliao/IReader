@@ -1,6 +1,7 @@
 package ireader.domain.services.characterart
 
 import ireader.domain.preferences.prefs.ReaderPreferences
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
