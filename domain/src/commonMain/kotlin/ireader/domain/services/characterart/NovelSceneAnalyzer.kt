@@ -83,6 +83,14 @@ object NovelSceneAnalyzer {
         lexicon: VisualSceneLexicon = VisualSceneLexicon.defaults()
     ): NovelSceneCandidate {
         val clean = cleanNovelText(text)
+        if (clean.length < config.minimumTextLength) {
+            return NovelSceneCandidate(
+                paragraphIndex = -1,
+                text = clean,
+                matchedCharacters = matchedCharacters,
+                rejectionReason = "段落过短"
+            )
+        }
         val scored = VisualSceneLexiconScorer.score(
             text = clean,
             directCharacters = matchedCharacters,
@@ -128,7 +136,7 @@ object NovelSceneAnalyzer {
                 val neighborText = listOfNotNull(
                     paragraphs.getOrNull(index - 1),
                     paragraphs.getOrNull(index + 1)
-                ).joinToString("\\n")
+                ).joinToString("\n")
                 val contextMatched = matchCharacters(neighborText, characters, bookId)
                     .filterNot { candidate -> matched.any { it.id == candidate.id } }
                 val scored = scoreParagraph(clean, matched, contextMatched, config, lexicon)
