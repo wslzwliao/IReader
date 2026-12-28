@@ -45,6 +45,15 @@ class CharacterArtSettingsRepository(
         preferences.characterArtMemory().set(json.encodeToString(value))
     }
 
+    fun loadTaskQueue(): ChapterArtTaskQueue =
+        decodeOrDefault(preferences.characterArtTaskQueue().get()) {
+            ChapterArtTaskQueue()
+        }
+
+    fun saveTaskQueue(value: ChapterArtTaskQueue) {
+        preferences.characterArtTaskQueue().set(json.encodeToString(value))
+    }
+
     fun updateCharacterMemory(
         transform: (CharacterMemoryStore) -> CharacterMemoryStore
     ): CharacterMemoryStore {
