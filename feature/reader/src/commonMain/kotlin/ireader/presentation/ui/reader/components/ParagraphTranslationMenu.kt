@@ -28,6 +28,7 @@ fun ParagraphTranslationMenu(
     onTranslate: () -> Unit,
     onCopy: () -> Unit,
     onDismiss: () -> Unit,
+    onGenerateArt: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val localizeHelper = requireNotNull(LocalLocalizeHelper.current) { "LocalLocalizeHelper not provided" }
@@ -75,6 +76,16 @@ fun ParagraphTranslationMenu(
                 onDismiss()
             }
         )
+
+        if (onGenerateArt != null) {
+            DropdownMenuItem(
+                text = { Text("生成配图") },
+                onClick = {
+                    onGenerateArt()
+                    onDismiss()
+                }
+            )
+        }
     }
 }
 
