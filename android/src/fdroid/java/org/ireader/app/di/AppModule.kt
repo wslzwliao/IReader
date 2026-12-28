@@ -80,4 +80,9 @@ import java.io.File
     
     // App Update Checker
     single<AppUpdateChecker> { AndroidAppUpdateChecker(androidApplication(), get(), get()) }
+
+    // Replace the common in-process fallback with Android's durable WorkManager scheduler.
+    single<ireader.domain.services.characterart.ChapterArtQueueScheduler>(override = true) {
+        org.ireader.app.characterart.AndroidChapterArtQueueScheduler(androidContext())
+    }
 }
