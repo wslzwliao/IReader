@@ -126,6 +126,10 @@ val repositoryInjectModule = module {
         )
     }
 
+    single<ireader.domain.services.characterart.ChapterArtQueueScheduler> {
+        ireader.domain.services.characterart.NoOpChapterArtQueueScheduler
+    }
+
     single<ireader.domain.services.characterart.ChapterArtQueueWorker> {
         ireader.domain.services.characterart.ChapterArtQueueWorker(
             settings = ireader.domain.services.characterart.CharacterArtSettingsRepository(get()),
