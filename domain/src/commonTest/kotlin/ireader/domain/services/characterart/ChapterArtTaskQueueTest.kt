@@ -38,6 +38,33 @@ class ChapterArtTaskQueueTest {
     }
 
     @Test
+    fun canRegenerateCancelledOrCompletedTaskWhenExplicitlyRequested() {
+        val task = ChapterArtTask(
+            id = "b1:c1:2",
+            bookId = "b1",
+            chapterId = "c1",
+            chapterIndex = 1,
+            paragraphIndex = 2,
+            selection = "new scene",
+            createdAt = 200L
+        )
+        val completed = ChapterArtTaskQueue(
+            tasks = listOf(task.copy(status = ChapterArtTaskStatus.SUCCEEDED))
+        )
+        val unchanged = ChapterArtTaskQueueManager.enqueue(completed, listOf(task))
+        assertEquals(ChapterArtTaskStatus.SUCCEEDED, unchanged.tasks.single().status)
+
+        val regenerated = ChapterArtTaskQueueManager.enqueue(
+            completed,
+            listOf(task),
+            forceRegenerate = true
+        )
+        assertEquals(ChapterArtTaskStatus.PENDING, regenerated.tasks.single().status)
+        assertEquals("new scene", regenerated.tasks.single().selection)
+        assertEquals(0, regenerated.tasks.single().attempts)
+    }
+
+    @Test
     fun respectsConcurrencyAndPersistsQueue() {
         val tasks = (1..2).map { index ->
             ChapterArtTask(
