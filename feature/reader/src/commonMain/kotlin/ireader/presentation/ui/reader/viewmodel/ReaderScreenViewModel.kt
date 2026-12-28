@@ -837,6 +837,7 @@ class ReaderScreenViewModel(
     private var pendingArtSelection: String? = null
     private var pendingArtParagraphIndex: Int? = null
     private val lastObservedArtPageByChapter = mutableMapOf<String, Int>()
+    var onChapterArtTaskQueued: (() -> Unit)? = null
 
     fun autoAnalyzeCurrentChapterIfEnabled() {
         val currentState = _state.value as? ReaderState.Success ?: return
@@ -1166,6 +1167,7 @@ class ReaderScreenViewModel(
             incoming = listOf(task)
         )
         settings.saveTaskQueue(updated)
+        onChapterArtTaskQueued?.invoke()
         showSnackBar(UiText.DynamicString("已加入 AI 配图任务队列"))
     }
 
