@@ -345,14 +345,6 @@ Visit.*for more chapters"""
         return preferenceStore.getString("pollinations_api_key", "")
     }
 
-    fun huggingFaceApiKey(): Preference<String> {
-        return preferenceStore.getString("huggingface_api_key", "")
-    }
-
-    fun stabilityAiApiKey(): Preference<String> {
-        return preferenceStore.getString("stability_ai_api_key", "")
-    }
-
     /** Selected provider for chapter illustrations. */
     fun characterArtImageProvider(): Preference<String> {
         return preferenceStore.getString("character_art_image_provider", "QWEN_FAST")
