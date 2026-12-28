@@ -175,6 +175,15 @@ class SettingScreenSpec {
                     onClick = { navController.navigate(NavigationRoutes.characterProfiles) }
                 ))
 
+                add(SearchableSettingItem(
+                    id = "chapter_art_queue",
+                    title = "AI 配图任务队列",
+                    description = "查看任务、开始生成、重试和取消",
+                    icon = Icons.Default.Settings,
+                    section = "AI 配图",
+                    onClick = { navController.navigate(NavigationRoutes.chapterArtQueue) }
+                ))
+
                 // Reading Experience
                 add(SearchableSettingItem(
                     id = "reader",
