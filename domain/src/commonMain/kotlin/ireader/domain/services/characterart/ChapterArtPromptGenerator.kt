@@ -183,6 +183,35 @@ $cleanSelection
         }
     }
 
+
+    /** Extract or update named character profiles from novel text. */
+    suspend fun extractCharacters(
+        novelText: String,
+        existingCharacters: List<NovelCharacterProfile>,
+        naturalLanguageMode: Boolean = false
+    ): Result<List<ExtractedCharacterDraft>> {
+        val cleanText = cleanChapterText(novelText).take(12000)
+        if (cleanText.length < 80) {
+            return Result.failure(IllegalArgumentException("正文太短，无法提取角色档案"))
+        }
+        return try {
+            val response = translationEnginesManager.generateContent(
+                systemPrompt = CharacterExtraction.buildSystemPrompt(naturalLanguageMode),
+                userPrompt = CharacterExtraction.buildUserPrompt(cleanText, existingCharacters),
+                temperature = 0.2f,
+                maxTokens = 1400
+            )
+            response.fold(
+                onSuccess = { CharacterExtraction.parse(it, existingCharacters) },
+                onFailure = { Result.failure(it) }
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
 }
 
 enum class PromptFocus {
