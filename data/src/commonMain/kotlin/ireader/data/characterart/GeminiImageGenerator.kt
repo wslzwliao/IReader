@@ -83,6 +83,10 @@ class GeminiImageGenerator(
                             description = description
                         )
                     }
+                    .filter { model ->
+                        val id = model.id.lowercase()
+                        id.contains("image") || id.contains("imagen") || id.contains("banana")
+                    }
                     .sortedBy { model ->
                         // Priority sorting: banana/nano/image models first
                         val modelLower = model.id.lowercase()
