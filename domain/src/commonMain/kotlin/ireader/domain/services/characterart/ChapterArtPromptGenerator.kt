@@ -183,7 +183,12 @@ ${if (promptMode == PromptTemplateMode.TAGS && lexicon.enableTagHints) {
                 selection = cleanSelection,
                 context = context,
                 characters = matchedCharacters,
-                style = styleHint
+                style = styleHint,
+                focus = focusInstruction,
+                memory = memoryContext,
+                visualHints = if (promptMode == PromptTemplateMode.TAGS && lexicon.enableTagHints) {
+                    SceneExcerptSelector.extractTagHints("$cleanSelection $context").joinToString(", ")
+                } else ""
             )
         }.orEmpty()
         val customSystem = compiledMessages
