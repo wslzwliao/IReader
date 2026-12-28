@@ -37,6 +37,12 @@ import ireader.domain.usecases.preferences.reader_preferences.ReaderPrefUseCases
 import ireader.domain.usecases.reader.ReaderUseCasesAggregate
 import ireader.domain.usecases.reader.ScreenAlwaysOn
 import ireader.domain.usecases.translate.TranslationEnginesManager
+import ireader.domain.services.characterart.CharacterArtSettingsRepository
+import ireader.domain.services.characterart.CharacterMemoryManager
+import ireader.domain.services.characterart.NovelCharacterProfile
+import ireader.domain.services.characterart.NovelSceneAnalyzer
+import ireader.domain.services.characterart.NovelSceneSelectionConfig
+import ireader.domain.services.characterart.PromptTemplateMode
 import ireader.domain.utils.extensions.ioDispatcher
 import ireader.i18n.LAST_CHAPTER
 import ireader.i18n.NO_VALUE
@@ -810,24 +816,26 @@ class ReaderScreenViewModel(
     val chapterArtError: String?
         get() = (_state.value as? ReaderState.Success)?.chapterArtError
     
-    // Lazy-initialized prompt generator
+    // Shared persisted AI illustration settings used by the reader and settings screens.
+    private val characterArtSettings by lazy {
+        CharacterArtSettingsRepository(readerPreferences)
+    }
+
     private val chapterArtPromptGenerator by lazy {
         ireader.domain.services.characterart.ChapterArtPromptGenerator(
             translationEnginesManager = translationEnginesManager
         )
     }
-    
+
     /**
-     * Generate an image prompt from the current chapter using the configured translation engine.
-     * @param focus The type of visual element to focus on (CHARACTER, SCENE, SETTING, or AUTO)
+     * Generate an image prompt from the strongest visual passage in the current chapter.
+     * Reuses the shared scene lexicon, prompt preset library and per-book character memory.
      */
     fun generateChapterArtPrompt(focus: ireader.domain.services.characterart.PromptFocus) {
         val currentState = _state.value as? ReaderState.Success ?: return
-        
-        // Check if translation engine is configured
         val apiKey = translationEnginesManager.getApiKeyForCurrentEngine()
         if (apiKey.isBlank()) {
-            updateSuccessState { 
+            updateSuccessState {
                 it.copy(
                     showChapterArtDialog = false,
                     chapterArtError = "Please configure your translation engine API key in Settings > Translation"
@@ -836,14 +844,12 @@ class ReaderScreenViewModel(
             showSnackBar(UiText.DynamicString("Please configure your translation engine API key in Settings > Translation"))
             return
         }
-        
-        // Extract text from chapter content
+
         val chapterText = currentState.content
             .filterIsInstance<Text>()
-            .joinToString("\n\n") { it.text }
-        
+            .joinToString("\\n\\n") { it.text }
         if (chapterText.length < 100) {
-            updateSuccessState { 
+            updateSuccessState {
                 it.copy(
                     showChapterArtDialog = false,
                     chapterArtError = "Chapter text is too short to analyze"
@@ -852,32 +858,81 @@ class ReaderScreenViewModel(
             showSnackBar(UiText.DynamicString("Chapter text is too short to analyze"))
             return
         }
-        
-        // Show loading state
-        updateSuccessState { 
+
+        updateSuccessState {
             it.copy(
                 showChapterArtDialog = false,
                 isGeneratingArtPrompt = true,
                 chapterArtError = null
             )
         }
-        
+
         scope.launch {
             try {
-                chapterArtPromptGenerator.generateImagePrompt(
-                    chapterText = chapterText,
-                    bookTitle = currentState.book.title,
-                    chapterTitle = currentState.currentChapter.name,
-                    preferredFocus = focus
+                val settings = characterArtSettings
+                val bookId = currentState.book.id.toString()
+                val chapterIndex = currentState.currentChapter.number.toInt().coerceAtLeast(0)
+                val memoryStore = settings.loadCharacterMemory()
+                val memories = CharacterMemoryManager.recall(
+                    store = memoryStore,
+                    bookId = bookId,
+                    chapterIndex = chapterIndex
+                )
+                val characterProfiles = memories.map { memory ->
+                    NovelCharacterProfile(
+                        id = memory.characterId,
+                        bookId = memory.bookId,
+                        name = memory.name,
+                        aliases = memory.aliases,
+                        appearance = memory.appearance,
+                        gender = memory.gender,
+                        personality = memory.personality,
+                        history = memory.history,
+                        status = memory.status
+                    )
+                }
+                val paragraphs = chapterText
+                    .split(Regex("\\n+"))
+                    .map(String::trim)
+                    .filter(String::isNotBlank)
+                val lexicon = settings.loadVisualSceneLexicon()
+                val selectedScene = NovelSceneAnalyzer.selectBestScene(
+                    paragraphs = paragraphs,
+                    currentParagraphIndex = paragraphs.size / 2,
+                    characters = characterProfiles,
+                    bookId = bookId,
+                    windowRadius = paragraphs.size.coerceAtLeast(1),
+                    config = NovelSceneSelectionConfig(preferFemaleCharacters = false),
+                    lexicon = lexicon
+                )
+                val matchedCharacters = selectedScene?.matchedCharacters
+                    ?: NovelSceneAnalyzer.matchCharacters(chapterText, characterProfiles, bookId)
+                val presetLibrary = settings.loadPromptPresetLibrary()
+                val preset = presetLibrary.activePreset()
+                val promptMode = if (preset?.name == "natural") {
+                    PromptTemplateMode.NATURAL
+                } else {
+                    PromptTemplateMode.TAGS
+                }
+
+                chapterArtPromptGenerator.generateScenePrompt(
+                    selection = selectedScene?.text ?: chapterText,
+                    context = selectedScene?.context.orEmpty(),
+                    matchedCharacters = matchedCharacters,
+                    memoryContext = CharacterMemoryManager.renderContext(memories),
+                    preferredFocus = focus,
+                    promptPreset = preset,
+                    promptMode = promptMode,
+                    lexicon = lexicon
                 ).onSuccess { result ->
-                    updateSuccessState { 
+                    updateSuccessState {
                         it.copy(
                             isGeneratingArtPrompt = false,
-                            generatedArtPrompt = result.imagePrompt
+                            generatedArtPrompt = result.positivePrompt
                         )
                     }
                 }.onFailure { error ->
-                    updateSuccessState { 
+                    updateSuccessState {
                         it.copy(
                             isGeneratingArtPrompt = false,
                             chapterArtError = error.message ?: "Failed to generate prompt"
@@ -888,7 +943,7 @@ class ReaderScreenViewModel(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                updateSuccessState { 
+                updateSuccessState {
                     it.copy(
                         isGeneratingArtPrompt = false,
                         chapterArtError = e.message ?: "Failed to generate prompt"
@@ -898,7 +953,7 @@ class ReaderScreenViewModel(
             }
         }
     }
-    
+
     /**
      * Clear the generated art prompt (after navigating to upload screen)
      */
