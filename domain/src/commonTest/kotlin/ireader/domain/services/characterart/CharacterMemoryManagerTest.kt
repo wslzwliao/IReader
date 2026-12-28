@@ -69,4 +69,18 @@ class CharacterMemoryManagerTest {
         assertEquals("brave", merged.records.single().personality)
         assertFalse(merged.records.any { it.characterId == "b" })
     }
+    @Test
+    fun mergePreservesLockedAppearanceFromDuplicate() {
+        val primary = record("a", "阿青", appearance = "black hair", personality = "calm")
+        val duplicate = record("b", "青姑娘", appearance = "silver hair", personality = "brave", locked = true)
+        val merged = CharacterMemoryManager.mergeProfiles(
+            CharacterMemoryStore(records = listOf(primary, duplicate)), "book-1", "a", "b"
+        )
+
+        assertEquals("silver hair", merged.records.single().appearance)
+        assertTrue(merged.records.single().locked)
+        assertTrue(merged.records.single().personality.contains("calm"))
+        assertTrue(merged.records.single().personality.contains("brave"))
+    }
+
 }
