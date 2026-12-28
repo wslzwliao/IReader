@@ -104,6 +104,26 @@ private fun defaultGroups(): List<SceneLexiconGroup> = listOf(
         sfw = SceneGroupRule(-450, 2, hardBlock = true), nsfw = SceneGroupRule(-450, 2, hardBlock = true)
     ),
     SceneLexiconGroup(
+        id = "banSchool", label = "校园与学生",
+        terms = listOf("校园", "学校", "学园", "幼儿园", "小学", "初中", "高中", "中学", "校服", "学生", "初中生", "高中生", "小学生", "中学生"),
+        sfw = SceneGroupRule(-160, 3), nsfw = SceneGroupRule(-350, 2, hardBlock = true)
+    ),
+    SceneLexiconGroup(
+        id = "banFemaleInsult", label = "女性侮辱称呼",
+        terms = listOf("贱人", "贱货", "荡妇", "淫妇", "婊子", "母狗", "骚货", "娼妇", "赔钱货"),
+        sfw = SceneGroupRule(-450, 2, hardBlock = true), nsfw = SceneGroupRule(-450, 2, hardBlock = true)
+    ),
+    SceneLexiconGroup(
+        id = "banExplicit", label = "直白性描写",
+        terms = listOf("性交", "性爱", "口交", "肛交", "自慰", "手淫", "射精", "阴茎", "阴道", "乳房", "乳头", "裸体", "全裸", "半裸"),
+        sfw = SceneGroupRule(-300, 3), nsfw = SceneGroupRule(90, 4)
+    ),
+    SceneLexiconGroup(
+        id = "banSuggestive", label = "情欲与语境词",
+        terms = listOf("挑逗", "诱惑", "撩拨", "暧昧", "缠绵", "香艳", "旖旎", "情欲", "欲火", "媚态"),
+        sfw = SceneGroupRule(-80, 4), nsfw = SceneGroupRule(75, 5)
+    ),
+    SceneLexiconGroup(
         id = "banPrivacy", label = "偷拍与隐私",
         terms = listOf("偷拍", "偷窥", "针孔摄像", "裸照", "艳照", "不雅视频", "色情直播", "走光", "裙底", "裸奔"),
         sfw = SceneGroupRule(-280, 2), nsfw = SceneGroupRule(-120, 2)
