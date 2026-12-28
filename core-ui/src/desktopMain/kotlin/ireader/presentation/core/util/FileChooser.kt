@@ -41,11 +41,9 @@ object FileChooser {
                 fileSelectionMode = JFileChooser.FILES_ONLY
                 isMultiSelectionEnabled = true
                 if (extensions.isNotEmpty()) {
-                    addChoosableFileFilter(
-                        FileNameExtensionFilter(
-                            extensions.joinToString("/") { ".$it" } + " files",
-                            *extensions.toTypedArray()
-                        )
+                    fileFilter = FileNameExtensionFilter(
+                        extensions.joinToString("/") { ".$it" } + " files",
+                        *extensions.toTypedArray()
                     )
                 }
             }
