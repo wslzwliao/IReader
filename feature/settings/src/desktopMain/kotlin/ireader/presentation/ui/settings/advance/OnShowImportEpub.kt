@@ -17,17 +17,12 @@ actual fun OnShowImportEpub(show:Boolean, onFileSelected: suspend (List<Uri>) ->
     LaunchedEffect(show) {
         if (show) {
             scope.launch(Dispatchers.Default) {
-                val fileChosen = FileChooser.chooseFile(
+                val filesChosen = FileChooser.chooseFiles(
                     initialDirectory = BackupDir.absolutePath,
                     fileExtensions = "epub,txt,zip"
                 )
                 withContext(Dispatchers.Main) {
-                    if (fileChosen != null) {
-                        onFileSelected(listOf(Uri(fileChosen)))
-                    } else {
-                        // User cancelled - call with empty list to reset the dialog state
-                        onFileSelected(emptyList())
-                    }
+                    onFileSelected(filesChosen.orEmpty().map { Uri(it) })
                 }
             }
         }
