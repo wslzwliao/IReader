@@ -54,6 +54,8 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
             when (provider) {
                 ImageProvider.GEMINI -> preferences.geminiApiKey().get()
                 ImageProvider.POLLINATIONS -> preferences.pollinationsApiKey().get()
+                ImageProvider.HUGGING_FACE -> preferences.huggingFaceApiKey().get()
+                ImageProvider.STABILITY_AI -> preferences.stabilityAiApiKey().get()
                 ImageProvider.QWEN_FAST -> ""
             }
         )
@@ -111,6 +113,8 @@ fun ChapterArtQueueScreen(onBack: () -> Unit) {
                         when (provider) {
                             ImageProvider.GEMINI -> preferences.geminiApiKey().set(it)
                             ImageProvider.POLLINATIONS -> preferences.pollinationsApiKey().set(it)
+                            ImageProvider.HUGGING_FACE -> preferences.huggingFaceApiKey().set(it)
+                            ImageProvider.STABILITY_AI -> preferences.stabilityAiApiKey().set(it)
                             ImageProvider.QWEN_FAST -> Unit
                         }
                     },
