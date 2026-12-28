@@ -83,6 +83,35 @@ class ChapterArtQueueWorkerTest {
     }
 
     @Test
+    fun workerCanProcessBoundedBatchesAndLeaveRemainingTasksForNextRun() = runTest {
+        val tasks = (1..3).map { index ->
+            ChapterArtTask(
+                id = "task-$index",
+                bookId = "book-1",
+                chapterId = "chapter-1",
+                chapterIndex = 1,
+                paragraphIndex = index,
+                selection = "text $index",
+                prompt = "prompt $index",
+                createdAt = index.toLong()
+            )
+        }
+        val store = MemoryQueueStore(ChapterArtTaskQueue(tasks = tasks))
+        val generator = FakeImageGenerator()
+        val worker = ChapterArtQueueWorker(store, generator, FakeImageStore()) { 10L }
+
+        val firstBatch = worker.runPending(ImageProvider.QWEN_FAST, "", maxTasks = 2)
+        assertEquals(2, firstBatch.succeeded)
+        assertEquals(1, firstBatch.remaining)
+        assertEquals(2, generator.calls)
+
+        val secondBatch = worker.runPending(ImageProvider.QWEN_FAST, "", maxTasks = 2)
+        assertEquals(1, secondBatch.succeeded)
+        assertEquals(0, secondBatch.remaining)
+        assertEquals(3, generator.calls)
+    }
+
+    @Test
     fun workerDoesNotStartKeyedProviderWithoutApiKey() = runTest {
         val task = ChapterArtTask(
             id = "task-1", bookId = "book-1", chapterId = "chapter-1",
