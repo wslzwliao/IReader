@@ -841,8 +841,11 @@ class ReaderScreenViewModel(
     fun autoAnalyzeCurrentChapterIfEnabled() {
         val currentState = _state.value as? ReaderState.Success ?: return
         if (!readerPreferences.characterArtAutoAnalysisEnabled().get()) return
+        if (currentState.isLoadingContent || currentState.content.isEmpty()) return
         if (currentState.isGeneratingArtPrompt || currentState.generatedArtPrompt != null || currentState.showChapterArtDialog) return
         if (translationEnginesManager.getApiKeyForCurrentEngine().isBlank()) return
+        val readableTextLength = currentState.content.filterIsInstance<Text>().sumOf { it.text.length }
+        if (readableTextLength < 100) return
 
         val chapterKey = currentState.book.id.toString() + ":" + currentState.currentChapter.id
         if (readerPreferences.characterArtLastAutoAnalyzedChapter().get() == chapterKey) return
