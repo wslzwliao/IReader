@@ -783,6 +783,8 @@ class ReaderScreenViewModel(
      * Dismiss the chapter art dialog
      */
     fun dismissChapterArtDialog() {
+        pendingArtSelection = null
+        pendingArtParagraphIndex = null
         updateSuccessState { 
             it.copy(
                 showChapterArtDialog = false,
@@ -946,9 +948,18 @@ class ReaderScreenViewModel(
                     config = NovelSceneSelectionConfig(preferFemaleCharacters = true),
                     lexicon = lexicon
                 )
-                val matchedCharacters = selectedScene?.matchedCharacters
-                    ?: NovelSceneAnalyzer.matchCharacters(chapterText, characterProfiles, bookId)
                 val manualSelection = pendingArtSelection
+                    ?: null
+                val matchedCharacters = if (manualSelection != null) {
+                    NovelSceneAnalyzer.matchCharacters(
+                        novelText = manualSelection + "\n\n" + chapterText,
+                        characters = characterProfiles,
+                        bookId = bookId
+                    )
+                } else {
+                    selectedScene?.matchedCharacters
+                        ?: NovelSceneAnalyzer.matchCharacters(chapterText, characterProfiles, bookId)
+                }
                 val manualParagraphIndex = pendingArtParagraphIndex
                 pendingArtSelection = null
                 pendingArtParagraphIndex = null
