@@ -130,6 +130,22 @@ private fun defaultGroups(): List<SceneLexiconGroup> = listOf(
     )
 )
 
+fun isProbablyFemaleCharacter(character: NovelCharacterProfile): Boolean {
+    val metadata = "${character.name} ${character.gender} ${character.appearance} ${character.note}".lowercase()
+    if (Regex("\\b(female|woman|girl|lady)\\b").containsMatchIn(metadata)) return true
+    if (Regex("\\b(male|man|boy)\\b").containsMatchIn(metadata)) return false
+    return listOf("女", "少女", "姑娘", "小姐", "夫人", "公主", "姐姐", "妹妹", "母亲", "她", "仙子", "师姐", "师妹")
+        .any(metadata::contains)
+}
+
+fun isProbablyMaleOnlyCharacter(character: NovelCharacterProfile): Boolean {
+    val metadata = "${character.name} ${character.gender} ${character.appearance} ${character.note}".lowercase()
+    if (Regex("\\b(female|woman|girl|lady)\\b").containsMatchIn(metadata)) return false
+    if (Regex("\\b(male|man|boy)\\b").containsMatchIn(metadata)) return true
+    return listOf("男", "少年", "男人", "男子", "男孩", "大叔", "老者", "师兄", "师弟", "哥哥", "弟弟", "少爷", "公子", "王爷", "父亲")
+        .any(metadata::contains)
+}
+
 object VisualSceneLexiconScorer {
     fun score(
         text: String,
