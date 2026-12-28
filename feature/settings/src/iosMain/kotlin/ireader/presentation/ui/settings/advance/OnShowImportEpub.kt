@@ -25,15 +25,15 @@ import platform.darwin.NSObject
 
 @OptIn(ExperimentalForeignApi::class)
 private class EpubDocumentPickerDelegate(
-    private val onResult: (String?) -> Unit
+    private val onResult: (List<String>?) -> Unit
 ) : NSObject(), UIDocumentPickerDelegateProtocol {
     
     override fun documentPicker(
         controller: UIDocumentPickerViewController,
         didPickDocumentsAtURLs: List<*>
     ) {
-        val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL
-        onResult(url?.path)
+        val paths = didPickDocumentsAtURLs.mapNotNull { (it as? NSURL)?.path }
+        onResult(paths)
     }
     
     override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) {
@@ -70,22 +70,20 @@ actual fun OnShowImportEpub(show: Boolean, onFileSelected: suspend (List<Uri>) -
                     return@withContext
                 }
                 
-                // EPUB and ZIP content types
+                // EPUB, ZIP and plain-text books can be imported together.
                 val epubType = UTType.typeWithFilenameExtension("epub") ?: UTTypeData
-                val contentTypes = listOf(epubType, UTTypeZIP)
+                val txtType = UTType.typeWithFilenameExtension("txt") ?: UTTypeData
+                val contentTypes = listOf(epubType, UTTypeZIP, txtType)
                 
                 val picker = UIDocumentPickerViewController(
                     forOpeningContentTypes = contentTypes,
                     asCopy = true
                 )
+                picker.allowsMultipleSelection = true
                 
-                delegate = EpubDocumentPickerDelegate { path ->
+                delegate = EpubDocumentPickerDelegate { paths ->
                     scope.launchIO {
-                        if (path != null) {
-                            onFileSelected(listOf(Uri.parse(path)))
-                        } else {
-                            onFileSelected(emptyList())
-                        }
+                        onFileSelected(paths.orEmpty().map(Uri::parse))
                     }
                 }
                 
