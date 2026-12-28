@@ -1,0 +1,66 @@
+package ireader.domain.services.characterart
+
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class ChapterArtTaskQueueTest {
+    @Test
+    fun deduplicatesTasksAndRetriesFailuresUpToLimit() {
+        val task = ChapterArtTask(
+            id = "b1:c1:2",
+            bookId = "b1",
+            chapterId = "c1",
+            chapterIndex = 1,
+            paragraphIndex = 2,
+            selection = "少女站在月光下。",
+            createdAt = 100L,
+            maxAttempts = 2
+        )
+        var queue = ChapterArtTaskQueueManager.enqueue(
+            ChapterArtTaskQueue(),
+            listOf(task, task.copy(id = "duplicate-id"))
+        )
+        assertEquals(1, queue.tasks.size)
+
+        val first = ChapterArtTaskQueueManager.claimNext(queue, 110L)
+        queue = first.first
+        queue = ChapterArtTaskQueueManager.fail(queue, task.id, "temporary", 120L)
+        assertEquals(ChapterArtTaskStatus.PENDING, queue.tasks.single().status)
+
+        val second = ChapterArtTaskQueueManager.claimNext(queue, 130L)
+        queue = second.first
+        queue = ChapterArtTaskQueueManager.fail(queue, task.id, "final", 140L)
+        assertEquals(ChapterArtTaskStatus.FAILED, queue.tasks.single().status)
+    }
+
+    @Test
+    fun respectsConcurrencyAndPersistsQueue() {
+        val tasks = (1..2).map { index ->
+            ChapterArtTask(
+                id = "b1:c1:$index",
+                bookId = "b1",
+                chapterId = "c1",
+                chapterIndex = 1,
+                paragraphIndex = index,
+                selection = "scene $index",
+                createdAt = index.toLong()
+            )
+        }
+        var queue = ChapterArtTaskQueueManager.enqueue(
+            ChapterArtTaskQueue(maxConcurrent = 1),
+            tasks
+        )
+        val first = ChapterArtTaskQueueManager.claimNext(queue, 10L)
+        queue = first.first
+        val blocked = ChapterArtTaskQueueManager.claimNext(queue, 11L)
+        assertNull(blocked.second)
+
+        val json = Json.encodeToString(queue)
+        val restored = Json.decodeFromString<ChapterArtTaskQueue>(json)
+        assertEquals(queue, restored)
+    }
+}
