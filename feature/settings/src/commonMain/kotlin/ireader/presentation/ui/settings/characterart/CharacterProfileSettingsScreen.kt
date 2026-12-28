@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import ireader.domain.preferences.prefs.ReaderPreferences
 import ireader.domain.services.characterart.CharacterArtSettingsRepository
 import ireader.domain.services.characterart.CharacterMemoryManager
-import ireader.domain.utils.extensions.currentTimeToLong
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,7 +118,7 @@ fun CharacterProfileSettingsScreen(onBack: () -> Unit) {
                             history = historyState.value.trim(),
                             status = statusState.value.trim()
                         )
-                        persist(CharacterMemoryManager.saveProfile(store, updated, currentTimeToLong()))
+                        persist(CharacterMemoryManager.saveProfile(store, updated, ireader.core.time.currentTimeMillis()))
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("保存档案") }
@@ -158,7 +157,7 @@ fun CharacterProfileSettingsScreen(onBack: () -> Unit) {
                                     enabled = revision.previousAppearance != null || revision.previousPersonality != null ||
                                         revision.previousHistory != null || revision.previousStatus != null || revision.previousGender != null,
                                     onClick = {
-                                        persist(CharacterMemoryManager.restoreRevision(store, selected.bookId, selected.characterId, revision.id, currentTimeToLong()))
+                                        persist(CharacterMemoryManager.restoreRevision(store, selected.bookId, selected.characterId, revision.id, ireader.core.time.currentTimeMillis()))
                                         showHistory = false
                                     }
                                 ) { Text("恢复到此版本之前") }
