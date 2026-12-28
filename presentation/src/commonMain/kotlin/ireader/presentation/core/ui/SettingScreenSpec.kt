@@ -157,6 +157,15 @@ class SettingScreenSpec {
                     onClick = { navController.navigate(NavigationRoutes.generalSettings) }
                 ))
                 
+                add(SearchableSettingItem(
+                    id = "character_art",
+                    title = "AI 配图",
+                    description = "管理场景筛选词库与提示词预设",
+                    icon = Icons.Default.AutoAwesome,
+                    section = "AI 配图",
+                    onClick = { navController.navigate(NavigationRoutes.characterArtSettings) }
+                ))
+
                 // Reading Experience
                 add(SearchableSettingItem(
                     id = "reader",
