@@ -548,13 +548,16 @@ class CharacterArtViewModel(
     /**
      * Fetch available image generation models from Gemini API
      */
-    fun fetchAvailableModels(apiKey: String) {
+    fun fetchAvailableModels(
+        apiKey: String,
+        provider: ImageProvider = _state.value.selectedProvider
+    ) {
         val generator = unifiedImageGenerator ?: return
-        
+
         scope.launch {
             _state.update { it.copy(isLoadingModels = true) }
-            
-            generator.getModelsForProvider(ImageProvider.GEMINI, apiKey)
+
+            generator.getModelsForProvider(provider, apiKey)
                 .onSuccess { models ->
                     _state.update { state ->
                         state.copy(
