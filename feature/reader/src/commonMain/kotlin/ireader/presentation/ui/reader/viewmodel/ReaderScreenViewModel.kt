@@ -38,6 +38,7 @@ import ireader.domain.usecases.reader.ReaderUseCasesAggregate
 import ireader.domain.usecases.reader.ScreenAlwaysOn
 import ireader.domain.usecases.translate.TranslationEnginesManager
 import ireader.domain.services.characterart.CharacterArtSettingsRepository
+import ireader.domain.services.characterart.CharacterExtraction
 import ireader.domain.services.characterart.CharacterMemoryManager
 import ireader.domain.services.characterart.NovelCharacterProfile
 import ireader.domain.services.characterart.NovelSceneAnalyzer
@@ -950,6 +951,88 @@ class ReaderScreenViewModel(
                     )
                 }
                 showSnackBar(UiText.DynamicString("Failed to generate prompt: ${e.message}"))
+            }
+        }
+    }
+
+    /**
+     * Extract named characters from the current chapter and save continuity memory per book.
+     * This is explicit because it makes a separate LLM request.
+     */
+    fun extractChapterCharacters() {
+        val currentState = _state.value as? ReaderState.Success ?: return
+        val chapterText = currentState.content
+            .filterIsInstance<Text>()
+            .joinToString("\n\n") { it.text }
+        if (chapterText.length < 80) {
+            showSnackBar(UiText.DynamicString("Chapter text is too short to extract characters"))
+            return
+        }
+
+        scope.launch {
+            try {
+                val settings = characterArtSettings
+                val bookId = currentState.book.id.toString()
+                val chapterIndex = currentState.currentChapter.number.toInt().coerceAtLeast(0)
+                val store = settings.loadCharacterMemory()
+                val existingProfiles = store.records
+                    .filter { it.bookId == bookId }
+                    .map { memory ->
+                        NovelCharacterProfile(
+                            id = memory.characterId,
+                            bookId = memory.bookId,
+                            name = memory.name,
+                            aliases = memory.aliases,
+                            appearance = memory.appearance,
+                            gender = memory.gender,
+                            personality = memory.personality,
+                            history = memory.history,
+                            status = memory.status
+                        )
+                    }
+
+                chapterArtPromptGenerator.extractCharacters(
+                    novelText = chapterText,
+                    existingCharacters = existingProfiles
+                ).onSuccess { drafts ->
+                    val merged = CharacterExtraction.merge(existingProfiles, drafts, bookId)
+                    var updatedStore = store
+                    drafts.forEach { draft ->
+                        val profile = merged.firstOrNull { candidate ->
+                            candidate.id == draft.matchedExistingId ||
+                                candidate.name.equals(draft.name, ignoreCase = true) ||
+                                candidate.aliases.any { it.equals(draft.name, ignoreCase = true) }
+                        } ?: return@forEach
+                        updatedStore = CharacterMemoryManager.upsert(
+                            store = updatedStore,
+                            bookId = bookId,
+                            character = profile,
+                            chapterId = currentState.currentChapter.id.toString(),
+                            chapterIndex = chapterIndex,
+                            source = "chapter-extraction",
+                            summary = draft.note,
+                            timestamp = ireader.domain.utils.extensions.currentTimeToLong(),
+                            appearance = draft.appearance,
+                            personality = draft.personality,
+                            history = draft.history,
+                            status = draft.status,
+                            gender = draft.gender
+                        )
+                    }
+                    settings.saveCharacterMemory(updatedStore)
+                    showSnackBar(
+                        UiText.DynamicString(
+                            if (drafts.isEmpty()) "No named characters with enough visual detail were found"
+                            else "Extracted and saved ${drafts.size} character profiles"
+                        )
+                    )
+                }.onFailure { error ->
+                    showSnackBar(UiText.DynamicString("Character extraction failed: ${error.message}"))
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showSnackBar(UiText.DynamicString("Character extraction failed: ${e.message}"))
             }
         }
     }
