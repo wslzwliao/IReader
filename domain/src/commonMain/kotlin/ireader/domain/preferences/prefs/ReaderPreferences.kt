@@ -355,6 +355,12 @@ Visit.*for more chapters"""
         return preferenceStore.getString("character_art_image_model", "")
     }
 
+    /** Provider-specific model selection so switching services does not overwrite another model. */
+    fun characterArtImageModel(provider: String): Preference<String> {
+        val providerKey = provider.lowercase().replace(Regex("[^a-z0-9]+"), "_")
+        return preferenceStore.getString("character_art_image_model_" + providerKey, "")
+    }
+
     /** Serialized AI illustration scene lexicon, shared by reader and settings screens. */
     fun characterArtVisualLexicon(): Preference<String> {
         return preferenceStore.getString("character_art_visual_lexicon_v1", "")
