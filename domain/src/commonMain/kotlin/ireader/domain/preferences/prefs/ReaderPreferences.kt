@@ -345,6 +345,16 @@ Visit.*for more chapters"""
         return preferenceStore.getString("pollinations_api_key", "")
     }
 
+    /** Selected provider for chapter illustrations. */
+    fun characterArtImageProvider(): Preference<String> {
+        return preferenceStore.getString("character_art_image_provider", "QWEN_FAST")
+    }
+
+    /** Selected image model for the configured illustration provider. */
+    fun characterArtImageModel(): Preference<String> {
+        return preferenceStore.getString("character_art_image_model", "")
+    }
+
     /** Serialized AI illustration scene lexicon, shared by reader and settings screens. */
     fun characterArtVisualLexicon(): Preference<String> {
         return preferenceStore.getString("character_art_visual_lexicon_v1", "")
