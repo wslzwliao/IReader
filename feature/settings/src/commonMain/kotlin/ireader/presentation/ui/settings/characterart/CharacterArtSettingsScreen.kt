@@ -77,6 +77,9 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
     var autoEnqueueEnabled by remember { mutableStateOf(preferences.characterArtAutoGenerationEnabled().get()) }
     var pageIntervalEnabled by remember { mutableStateOf(preferences.characterArtPageIntervalEnabled().get()) }
     var pageInterval by remember { mutableStateOf(preferences.characterArtPageInterval().get().coerceIn(3, 30)) }
+    var maxAutoTasksPerChapter by remember {
+        mutableStateOf(preferences.characterArtAutoGenerationCount().get().coerceIn(1, 10))
+    }
     var lexicon by remember { mutableStateOf(repository.loadVisualSceneLexicon()) }
     var library by remember { mutableStateOf(repository.loadPromptPresetLibrary()) }
 
@@ -257,6 +260,16 @@ fun CharacterArtSettingsScreen(onBack: () -> Unit) {
                     },
                     valueRange = 3f..30f,
                     steps = 26
+                )
+                Text("每章自动配图上限：$maxAutoTasksPerChapter 项")
+                Slider(
+                    value = maxAutoTasksPerChapter.toFloat(),
+                    onValueChange = {
+                        maxAutoTasksPerChapter = it.toInt().coerceIn(1, 10)
+                        preferences.characterArtAutoGenerationCount().set(maxAutoTasksPerChapter)
+                    },
+                    valueRange = 1f..10f,
+                    steps = 8
                 )
             }
 
