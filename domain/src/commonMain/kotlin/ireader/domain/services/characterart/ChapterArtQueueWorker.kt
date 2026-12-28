@@ -188,8 +188,8 @@ class ChapterArtQueueWorker(
         settings.saveTaskQueue(ChapterArtTaskQueueManager.retryFailed(queue, clock()))
     }
 
-    fun clearFinished() {
-        settings.saveTaskQueue(ChapterArtTaskQueueManager.clearFinished(settings.loadTaskQueue()))
+    fun clearCancelled() {
+        settings.saveTaskQueue(ChapterArtTaskQueueManager.clearCancelled(settings.loadTaskQueue()))
     }
 
     private fun pendingCount(): Int = settings.loadTaskQueue().tasks.count {
