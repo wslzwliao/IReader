@@ -63,7 +63,7 @@ ${text.take(12000)}
             .trim()
         val fence = Regex("```(?:json)?\\s*([\\s\\S]*?)\\s*```", RegexOption.IGNORE_CASE)
             .find(candidate)?.groupValues?.getOrNull(1)
-        if (fence != null) candidate = fence.trim()
+        candidate = PromptResponseRecovery.recover(if (fence != null) fence.trim() else candidate)
         val start = candidate.indexOf('[')
         val end = candidate.lastIndexOf(']')
         if (start < 0 || end <= start) {
