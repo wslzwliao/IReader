@@ -148,10 +148,13 @@ object ChapterArtTaskQueueManager {
             else task.copy(status = ChapterArtTaskStatus.CANCELLED, updatedAt = now)
         }
 
-    fun clearFinished(queue: ChapterArtTaskQueue): ChapterArtTaskQueue =
+    /**
+     * Cancelled items can be removed safely. Successful tasks are also the reader's
+     * persisted illustration index, so they must remain until a separate image library exists.
+     */
+    fun clearCancelled(queue: ChapterArtTaskQueue): ChapterArtTaskQueue =
         queue.copy(tasks = queue.tasks.filter {
-            it.status != ChapterArtTaskStatus.SUCCEEDED &&
-                it.status != ChapterArtTaskStatus.CANCELLED
+            it.status != ChapterArtTaskStatus.CANCELLED
         })
 
     fun progress(queue: ChapterArtTaskQueue): Pair<Int, Int> =
