@@ -47,6 +47,7 @@ object NavigationRoutes {
     const val characterArtGallery = "characterArtGallery"
     const val characterArtSettings = "characterArtSettings"
     const val characterProfiles = "characterProfiles"
+    const val chapterArtQueue = "chapterArtQueue"
     const val characterArtUpload = "characterArtUpload"
     const val characterArtDetail = "characterArtDetail"
     
