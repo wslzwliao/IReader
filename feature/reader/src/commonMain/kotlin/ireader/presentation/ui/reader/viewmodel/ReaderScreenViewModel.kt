@@ -1162,7 +1162,7 @@ class ReaderScreenViewModel(
             bookTitle = currentState.book.title,
             modelId = readerPreferences.characterArtImageModel(
                 readerPreferences.characterArtImageProvider().get()
-            ).get().ifBlank { readerPreferences.characterArtImageModel().get() }.ifBlank { null }
+            ).get().ifBlank { null }
         )
         val settings = characterArtSettings
         val queue = settings.loadTaskQueue()
