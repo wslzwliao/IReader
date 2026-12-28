@@ -1,5 +1,29 @@
 package ireader.domain.services.characterart
 
+import ireader.core.io.FileSystem
+
+interface ChapterArtImageStore {
+    suspend fun save(task: ChapterArtTask, image: GeneratedImage): String
+}
+
+/** Stores generated chapter illustrations in the app private data directory. */
+class FileSystemChapterArtImageStore(private val fileSystem: FileSystem) : ChapterArtImageStore {
+    override suspend fun save(task: ChapterArtTask, image: GeneratedImage): String {
+        val directory = fileSystem.getDataDirectory().resolve("chapter-art")
+        directory.mkdirs()
+        val safeId = task.id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+            .ifBlank { "chapter-${task.chapterIndex}-${task.paragraphIndex}" }
+        val extension = when (image.mimeType.substringAfter('/').lowercase()) {
+            "jpeg", "jpg" -> "jpg"
+            "webp" -> "webp"
+            else -> "png"
+        }
+        val file = directory.resolve("$safeId.$extension")
+        file.writeBytes(image.bytes)
+        return file.path
+    }
+}
+
 /**
  * Foreground queue executor. The host supplies image persistence because chapter image
  * storage is platform/app specific. The callback should be idempotent for a given task ID.
@@ -11,6 +35,7 @@ package ireader.domain.services.characterart
 class ChapterArtQueueWorker(
     private val settings: ChapterArtTaskQueueStore,
     private val imageGenerator: CharacterArtImageGenerator,
+    private val imageStore: ChapterArtImageStore,
     private val clock: () -> Long
 ) {
     data class RunSummary(
@@ -23,8 +48,7 @@ class ChapterArtQueueWorker(
         provider: ImageProvider,
         apiKey: String,
         defaultModelId: String? = null,
-        defaultStyle: String = "digital art",
-        saveImage: suspend (task: ChapterArtTask, image: GeneratedImage) -> String
+        defaultStyle: String = "digital art"
     ): RunSummary {
         if (provider.requiresApiKey && apiKey.isBlank()) {
             return RunSummary(succeeded = 0, failed = 0, remaining = pendingCount())
@@ -55,7 +79,7 @@ class ChapterArtQueueWorker(
                         val latest = settings.loadTaskQueue()
                         val latestTask = latest.tasks.firstOrNull { it.id == task.id }
                         if (latestTask?.status != ChapterArtTaskStatus.CANCELLED) {
-                            val uri = saveImage(task, image)
+                            val uri = imageStore.save(task, image)
                             val afterSave = settings.loadTaskQueue()
                             if (afterSave.tasks.firstOrNull { it.id == task.id }?.status != ChapterArtTaskStatus.CANCELLED) {
                                 settings.saveTaskQueue(
@@ -72,7 +96,7 @@ class ChapterArtQueueWorker(
                                 ChapterArtTaskQueueManager.fail(
                                     latest,
                                     task.id,
-                                    error.message ?: error::class.simpleName.orEmpty(),
+                                    error.message ?: "图片生成失败",
                                     clock()
                                 )
                             )
