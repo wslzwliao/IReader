@@ -1,9 +1,12 @@
 package ireader.domain.services.characterart
 
+import kotlinx.serialization.Serializable
+
 /**
  * Portable character continuity memory, ported from yuedu's characterMemory model.
  * Persistence is intentionally owned by the application/data layer; this class only transforms data.
  */
+@Serializable
 data class CharacterMemoryRevision(
     val id: String,
     val timestamp: Long,
@@ -18,6 +21,7 @@ data class CharacterMemoryRevision(
     val gender: String? = null
 )
 
+@Serializable
 data class CharacterMemoryRecord(
     val id: String,
     val bookId: String,
@@ -36,6 +40,7 @@ data class CharacterMemoryRecord(
     val revisions: List<CharacterMemoryRevision> = emptyList()
 )
 
+@Serializable
 data class CharacterMemoryStore(
     val version: Int = 1,
     val records: List<CharacterMemoryRecord> = emptyList()
