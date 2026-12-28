@@ -845,15 +845,11 @@ class ReaderScreenViewModel(
         }
         val bookId = currentState.book.id.toString()
         val chapterId = currentState.currentChapter.id.toString()
-        chapterArtResults = characterArtSettings.loadTaskQueue().tasks
-            .asSequence()
-            .filter {
-                it.bookId == bookId &&
-                    it.chapterId == chapterId &&
-                    it.status == ireader.domain.services.characterart.ChapterArtTaskStatus.SUCCEEDED &&
-                    it.resultUri.isNotBlank()
-            }
-            .associate { it.paragraphIndex to it.resultUri }
+        chapterArtResults = ireader.domain.services.characterart.ChapterArtTaskQueueManager.successfulResults(
+            queue = characterArtSettings.loadTaskQueue(),
+            bookId = bookId,
+            chapterId = chapterId
+        )
     }
 
     fun chapterArtResultForParagraph(paragraphIndex: Int): String? =
