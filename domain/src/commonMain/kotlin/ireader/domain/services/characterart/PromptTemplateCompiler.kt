@@ -80,14 +80,12 @@ object PromptTemplateCompiler {
     ): String {
         val natural = mode == PromptTemplateMode.NATURAL
         val conditional = template
-            .replace(
-                Regex("\\{\\{#nl\\}\\}([\\s\\S]*?)\\{\\{/nl\\}\\}"),
-                if (natural) "$1" else ""
-            )
-            .replace(
-                Regex("\\{\\{\\^nl\\}\\}([\\s\\S]*?)\\{\\{/nl\\}\\}"),
-                if (natural) "" else "$1"
-            )
+            .replace(Regex("\\{\\{#nl\\}\\}([\\s\\S]*?)\\{\\{/nl\\}\\}")) { match ->
+                if (natural) match.groupValues[1] else ""
+            }
+            .replace(Regex("\\{\\{\\^nl\\}\\}([\\s\\S]*?)\\{\\{/nl\\}\\}")) { match ->
+                if (natural) "" else match.groupValues[1]
+            }
         return Regex("\\{\\{\\s*(\\w+)\\s*\\}\\}")
             .replace(conditional) { match -> variables[match.groupValues[1]] ?: match.value }
             .trim()
