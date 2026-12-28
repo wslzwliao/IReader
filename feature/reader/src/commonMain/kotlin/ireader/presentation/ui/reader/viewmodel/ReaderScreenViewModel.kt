@@ -839,6 +839,10 @@ class ReaderScreenViewModel(
     private val lastObservedArtPageByChapter = mutableMapOf<String, Int>()
     var onChapterArtTaskQueued: (() -> Unit)? = null
 
+    fun launchChapterArtQueue(block: suspend () -> Unit) {
+        scope.launch { block() }
+    }
+
     fun autoAnalyzeCurrentChapterIfEnabled() {
         val currentState = _state.value as? ReaderState.Success ?: return
         if (!readerPreferences.characterArtAutoAnalysisEnabled().get()) return
