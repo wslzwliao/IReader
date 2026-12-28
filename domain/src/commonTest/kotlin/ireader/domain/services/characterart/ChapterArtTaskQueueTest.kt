@@ -64,6 +64,41 @@ class ChapterArtTaskQueueTest {
         assertEquals(0, regenerated.tasks.single().attempts)
     }
 
+
+    @Test
+    fun successfulResultsOnlyIncludesCurrentChapterCompletedImages() {
+        fun task(
+            id: String,
+            bookId: String,
+            chapterId: String,
+            paragraph: Int,
+            status: ChapterArtTaskStatus,
+            uri: String
+        ) = ChapterArtTask(
+            id = id,
+            bookId = bookId,
+            chapterId = chapterId,
+            chapterIndex = 1,
+            paragraphIndex = paragraph,
+            selection = "scene",
+            status = status,
+            createdAt = 1L,
+            resultUri = uri
+        )
+
+        val queue = ChapterArtTaskQueue(tasks = listOf(
+            task("a", "book", "chapter", 4, ChapterArtTaskStatus.SUCCEEDED, "/private/a.png"),
+            task("b", "book", "chapter", 7, ChapterArtTaskStatus.PENDING, ""),
+            task("c", "book", "other", 9, ChapterArtTaskStatus.SUCCEEDED, "/private/c.png"),
+            task("d", "other", "chapter", 10, ChapterArtTaskStatus.SUCCEEDED, "/private/d.png")
+        ))
+
+        assertEquals(
+            mapOf(4 to "/private/a.png"),
+            ChapterArtTaskQueueManager.successfulResults(queue, "book", "chapter")
+        )
+    }
+
     @Test
     fun respectsConcurrencyAndPersistsQueue() {
         val tasks = (1..2).map { index ->
