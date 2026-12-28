@@ -143,26 +143,25 @@ fun ReadingScreen(
                 ImageProvider.STABILITY_AI -> readerPreferences.stabilityAiApiKey().get()
                 ImageProvider.QWEN_FAST -> ""
             }
-            if (provider.requiresApiKey && apiKey.isBlank()) {
-                return@DisposableEffect
-            }
-            if (!queueScheduler.schedule(provider.name)) {
-                scope.launch {
-                    val modelId = readerPreferences.characterArtImageModel(provider.name).get()
-                        .ifBlank { null }
-                    var summary = queueWorker.runPending(
-                        provider = provider,
-                        apiKey = apiKey,
-                        defaultModelId = modelId,
-                        maxTasks = 5
-                    )
-                    while (summary.remaining > 0) {
-                        summary = queueWorker.runPending(
+            if (!provider.requiresApiKey || apiKey.isNotBlank()) {
+                if (!queueScheduler.schedule(provider.name)) {
+                    scope.launch {
+                        val modelId = readerPreferences.characterArtImageModel(provider.name).get()
+                            .ifBlank { null }
+                        var summary = queueWorker.runPending(
                             provider = provider,
                             apiKey = apiKey,
                             defaultModelId = modelId,
                             maxTasks = 5
                         )
+                        while (summary.remaining > 0) {
+                            summary = queueWorker.runPending(
+                                provider = provider,
+                                apiKey = apiKey,
+                                defaultModelId = modelId,
+                                maxTasks = 5
+                            )
+                        }
                     }
                 }
             }
