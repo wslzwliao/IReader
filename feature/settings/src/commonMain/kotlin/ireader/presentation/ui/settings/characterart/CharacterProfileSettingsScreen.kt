@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -31,8 +32,6 @@ import androidx.compose.ui.unit.dp
 import ireader.domain.preferences.prefs.ReaderPreferences
 import ireader.domain.services.characterart.CharacterArtSettingsRepository
 import ireader.domain.services.characterart.CharacterMemoryManager
-import ireader.domain.services.characterart.CharacterMemoryRecord
-import ireader.domain.services.characterart.CharacterMemoryRevision
 import ireader.domain.utils.extensions.currentTimeToLong
 import org.koin.compose.koinInject
 
@@ -103,7 +102,7 @@ fun CharacterProfileSettingsScreen(onBack: () -> Unit) {
                 OutlinedTextField(value = nameState.value, onValueChange = { nameState.value = it }, label = { Text("姓名") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = aliasesState.value, onValueChange = { aliasesState.value = it }, label = { Text("别名（逗号分隔）") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = genderState.value, onValueChange = { genderState.value = it }, label = { Text("性别") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = appearanceState.value, onValueChange = { appearanceState.value = it }, label = { Text("外貌描述") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                OutlinedTextField(value = appearanceState.value, onValueChange = { appearanceState.value = it }, label = { Text("外貌描述") }, modifier = Modifier.fillMaxWidth(), minLines = 3, enabled = !selected.locked)
                 if (selected.locked) Text("外貌已锁定，保存时不会覆盖外貌字段。", color = MaterialTheme.colorScheme.secondary)
                 OutlinedTextField(value = personalityState.value, onValueChange = { personalityState.value = it }, label = { Text("性格") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 OutlinedTextField(value = historyState.value, onValueChange = { historyState.value = it }, label = { Text("背景 / 经历") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
