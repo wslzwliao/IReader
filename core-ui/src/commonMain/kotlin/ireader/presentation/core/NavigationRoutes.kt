@@ -45,6 +45,7 @@ object NavigationRoutes {
     const val submitQuote = "submitQuote"
     const val communityHub = "communityHub"
     const val characterArtGallery = "characterArtGallery"
+    const val characterArtSettings = "characterArtSettings"
     const val characterArtUpload = "characterArtUpload"
     const val characterArtDetail = "characterArtDetail"
     
