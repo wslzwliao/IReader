@@ -90,7 +90,7 @@ class ChapterArtQueueWorkerTest {
         val generator = FakeImageGenerator()
         val worker = ChapterArtQueueWorker(store, generator, FakeImageStore()) { 10L }
 
-        val result = worker.runPending(ImageProvider.GEMINI, "", saveImage = { _, _ -> "unused" })
+        val result = worker.runPending(ImageProvider.GEMINI, "")
 
         assertEquals(0, generator.calls)
         assertEquals(1, result.remaining)
