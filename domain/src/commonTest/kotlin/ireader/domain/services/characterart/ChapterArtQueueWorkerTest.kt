@@ -1,0 +1,99 @@
+package ireader.domain.services.characterart
+
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class ChapterArtQueueWorkerTest {
+    private class MemoryQueueStore(initial: ChapterArtTaskQueue) : ChapterArtTaskQueueStore {
+        var value = initial
+        override fun loadTaskQueue(): ChapterArtTaskQueue = value
+        override fun saveTaskQueue(value: ChapterArtTaskQueue) {
+            this.value = value
+        }
+    }
+
+    private class FakeImageGenerator : CharacterArtImageGenerator {
+        var calls = 0
+        override fun getProviders(): List<ImageProvider> = ImageProvider.entries
+        override suspend fun getModelsForProvider(provider: ImageProvider, apiKey: String): Result<List<ImageModel>> =
+            Result.success(emptyList())
+
+        override suspend fun generateImage(
+            provider: ImageProvider,
+            apiKey: String,
+            prompt: String,
+            characterName: String,
+            bookTitle: String,
+            style: String,
+            modelId: String?
+        ): Result<GeneratedImage> {
+            calls++
+            return Result.success(GeneratedImage(byteArrayOf(1, 2, 3), "image/png", prompt))
+        }
+
+        override suspend fun generateWithFallback(
+            primaryProvider: ImageProvider,
+            apiKey: String,
+            prompt: String,
+            characterName: String,
+            bookTitle: String,
+            style: String,
+            modelId: String?
+        ): Result<GeneratedImage> = generateImage(
+            primaryProvider, apiKey, prompt, characterName, bookTitle, style, modelId
+        )
+    }
+
+    @Test
+    fun workerGeneratesAndPersistsImageReference() = runTest {
+        val task = ChapterArtTask(
+            id = "task-1",
+            bookId = "book-1",
+            chapterId = "chapter-1",
+            chapterIndex = 1,
+            paragraphIndex = 2,
+            selection = "正文片段",
+            prompt = "a quiet street in rain",
+            createdAt = 1L
+        )
+        val store = MemoryQueueStore(ChapterArtTaskQueue(tasks = listOf(task)))
+        val generator = FakeImageGenerator()
+        var time = 10L
+        val worker = ChapterArtQueueWorker(store, generator) { time++ }
+
+        val result = worker.runPending(
+            provider = ImageProvider.QWEN_FAST,
+            apiKey = "",
+            saveImage = { savedTask, image ->
+                assertEquals("task-1", savedTask.id)
+                assertEquals("image/png", image.mimeType)
+                "local://chapter-art/task-1.png"
+            }
+        )
+
+        assertEquals(1, result.succeeded)
+        assertEquals(0, result.remaining)
+        assertEquals(1, generator.calls)
+        assertEquals(ChapterArtTaskStatus.SUCCEEDED, store.value.tasks.single().status)
+        assertEquals("local://chapter-art/task-1.png", store.value.tasks.single().resultUri)
+    }
+
+    @Test
+    fun workerDoesNotStartKeyedProviderWithoutApiKey() = runTest {
+        val task = ChapterArtTask(
+            id = "task-1", bookId = "book-1", chapterId = "chapter-1",
+            chapterIndex = 1, paragraphIndex = 1, selection = "text", prompt = "prompt", createdAt = 1L
+        )
+        val store = MemoryQueueStore(ChapterArtTaskQueue(tasks = listOf(task)))
+        val generator = FakeImageGenerator()
+        val worker = ChapterArtQueueWorker(store, generator) { 10L }
+
+        val result = worker.runPending(ImageProvider.GEMINI, "", saveImage = { _, _ -> "unused" })
+
+        assertEquals(0, generator.calls)
+        assertEquals(1, result.remaining)
+        assertTrue(store.value.tasks.single().status == ChapterArtTaskStatus.PENDING)
+    }
+}
