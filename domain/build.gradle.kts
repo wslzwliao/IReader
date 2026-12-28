@@ -77,6 +77,7 @@ kotlin {
                 implementation(libs.compose.runtime)
                 api(kotlinx.coroutines.core)
                 implementation(kotlinx.serialization.protobuf)
+                implementation(kotlinx.serialization.json)
                 implementation(kotlinx.datetime)
                 implementation(libs.okio)
                 // Ksoup - Kotlin Multiplatform HTML parser (replaces jsoup)
